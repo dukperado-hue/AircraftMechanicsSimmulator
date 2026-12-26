@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลิ้นชักเครื่องมือ · Tool Drawer</title>
+<meta name="claude:search" content="A 3D minigame of an aircraft mechanic's red tool drawer with two-colour foam cutouts and imperial sockets. Players match sockets to bolt heads by eye, put scattered tools back into their foam slots, or spot which tool is missing. Tool control and size-recognition training game.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#15181c;font-family:system-ui,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif;color:#eef1f4;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:14px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#hud span{background:rgba(10,12,15,.72);border:1px solid #333a42;border-radius:8px;padding:6px 11px;font-size:15px}
+#hud b{color:#ffd23f}
+#ask{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#ffd23f;color:#111;font-weight:800;font-size:22px;padding:8px 22px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.5);pointer-events:none}
+#tip{position:fixed;pointer-events:none;background:rgba(10,12,15,.92);border:1px solid #ffd23f;border-radius:8px;padding:6px 11px;font-size:16px;font-weight:700;white-space:nowrap;z-index:5}#tip small{display:block;font-weight:400;font-size:13px;color:#c9d1d9;margin-top:2px}
+#bub{position:fixed;right:12px;bottom:12px;flex-direction:row-reverse;display:flex;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(440px,70vw)}
+#bub img{height:130px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+#bub div{background:#fff;color:#111;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.45;margin-bottom:40px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#bub div b.n{display:block;font-size:12px;color:#c4161c}
+#opts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px}
+#opts button{font-size:22px;font-weight:800;min-width:96px;padding:10px 16px}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,10,13,.72)}
+.card{background:#1d2228;border:1px solid #39424c;border-radius:14px;padding:22px 26px;max-width:640px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.card h1{margin:0 0 2px;font-size:28px}.card h1 small{display:block;font-size:14px;color:#9aa6b2;font-weight:400;margin-top:2px}
+.card h3{margin:16px 0 8px;font-size:15px;color:#ffd23f}
+button{background:#2a323b;color:#eef1f4;border:1px solid #47525e;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;text-align:left}
+button:hover{background:#34404b;border-color:#ffd23f}
+button small{display:block;color:#9aa6b2;font-size:13px;margin-top:2px}
+.modes{display:grid;gap:8px}.modes button{font-size:17px;font-weight:700}
+.diff{display:flex;gap:8px}.diff button{flex:1;text-align:center}
+.diff button.on{background:#ffd23f;color:#111;border-color:#ffd23f}.diff button.on small{color:#333}
+.bars{display:grid;grid-template-columns:120px 1fr 44px;gap:6px 10px;align-items:center;margin:12px 0;font-size:15px}
+.bar{height:10px;background:#333a42;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#4cc36b}
+.stars{font-size:34px;color:#ffd23f;letter-spacing:4px}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;text-align:center;font-weight:700}
+.keys{color:#9aa6b2;font-size:13px;margin-top:12px;line-height:1.6}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden></div>
+<div id="ask" hidden></div>
+<div id="tip" hidden></div>
+<div id="bub" hidden><img alt=""><div></div></div>
+<div id="opts" hidden></div>
+
+<div class="ov" id="menu">
+  <div class="card">
+    <h1>ลิ้นชักเครื่องมือ <small>Tool Drawer · มินิเกม Workshop Boy · ชุดลูกบ๊อกนิ้ว (imperial)</small></h1>
+    <h3>ความยาก</h3>
+    <div class="diff" id="diff">
+      <button data-d="training" class="on">Training<small>มีชื่อเมื่อชี้ ช่องเรืองแสง ดูดเข้าที่</small></button>
+      <button data-d="normal">Normal<small>มีชื่อเมื่อชี้ (ยกเว้นเกมน็อต)</small></button>
+      <button data-d="expert">Expert<small>ไม่มีป้ายเลย + ไดรฟ์ 1/4"</small></button>
+    </div>
+    <h3>ลิ้นชัก</h3>
+    <div class="diff" id="drw">
+      <button data-w="1" class="on">ลิ้นชัก 1 · ลูกบ๊อก<small>ลูกบ๊อก ด้ามฟรี ข้อต่อ 38 ชิ้น</small></button>
+      <button data-w="2">ลิ้นชัก 2 · ประแจ คีม ไขควง<small>ประแจแหวนข้าง 1/4"–1" คีม ไขควง 20 ชิ้น</small></button>
+      <button data-w="3">ลิ้นชัก 3 · ค้อน ตรวจ วัด<small>ค้อน เหล็กส่ง กระจกส่อง ตะไบ 18 ชิ้น</small></button>
+    </div>
+    <h3>เลือกเกม</h3>
+    <div class="modes">
+      <button data-m="nut">🔩 ตาไวจับคู่น็อต<small>(ใช้ลิ้นชัก 1) ลุงชี้น็อต หยิบลูกบ๊อกที่ใช่ด้วยสายตา 1/4" ถึง 1" ห่างกันทีละ 1/16"</small></button>
+      <button data-m="put">🧰 เก็บเครื่องมือเข้าลิ้นชัก<small>เครื่องมือกองอยู่บนโต๊ะ ลากลงหลุมโฟมให้ถูกช่อง</small></button>
+      <button data-m="ctl">🔍 ตรวจเครื่องมือหาย (Tool control)<small>หลุมแดงโผล่ อะไรหายไป ตอบให้ถูกก่อนเครื่องบินออก</small></button>
+    </div>
+    <div class="keys">ลากด้วยเมาส์ซ้าย · ล้อเมาส์ = ซูม · คลิกขวาค้างแล้วลาก = เลื่อนมุมมอง · Esc = กลับเมนู<br><span id="best"></span></div>
+  </div>
+</div>
+
+<div class="ov" id="end" hidden><div class="card" id="endBody"></div></div>
+
+<script src="../assets/three.min.js"></script>
+<script>
+'use strict';
+// ============================================================= helpers
+const $ = id => document.getElementById(id);
+const FR = n => {   // inches -> nearest 1/32 fraction label
+  const t = Math.round(n * 32); if (t % 32 === 0) return (t / 32) + '"';
+  let a = t, b = 32; while (a % 2 === 0) { a /= 2; b /= 2; } return a + '/' + b + '"'; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ============================================================= sound (synthesised, no files)
+const SFX = (() => {
+  let ac = null; const ctx = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+  function tone(f, d, type = 'sine', v = .15, f2) { try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + d); g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d); } catch (_) {} }
+  function noise(d, v = .2, hp = 3000) { try { const a = ctx(), b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3;
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v; s.buffer = b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); } catch (_) {} }
+  return {
+    clink() { tone(2400, .12, 'triangle', .07); tone(3600, .08, 'sine', .04); },
+    place() { noise(.06, .25, 900); tone(180, .08, 'sine', .12); },
+    bad() { tone(160, .25, 'square', .07, 110); },
+    ok() { tone(880, .12, 'triangle', .1); setTimeout(() => tone(1320, .18, 'triangle', .1), 90); },
+    ratchet(n = 8) { for (let i = 0; i < n; i++) setTimeout(() => { noise(.02, .35, 4000); }, i * 45); },
+    rattle() { for (let i = 0; i < 5; i++) setTimeout(() => tone(rnd(900, 1500), .05, 'square', .04), i * 50); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .1), i * 110)); },
+  };
+})();
+
+// ============================================================= renderer / scene
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15181c);
+const camera = new THREE.PerspectiveCamera(36, 1, .5, 200);
+scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x2a2420, .55));
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-14, 30, 10); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 }); key.shadow.bias = -.0005; scene.add(key);
+const fill = new THREE.DirectionalLight(0xffeedd, .35); fill.position.set(16, 12, 20); scene.add(fill);
+
+// chrome needs something to reflect: a small painted studio as an environment map
+const envTex = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(.45, '#9aa3ad'); gr.addColorStop(.55, '#4a4f55'); gr.addColorStop(1, '#141618');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  g.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) g.fillRect(20 + i * 84, 30, 46, 54);   // hangar windows
+  g.fillStyle = '#c4161c'; g.fillRect(0, 150, 512, 10);                                       // red drawer edge
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; return t; })();
+const pmrem = new THREE.PMREMGenerator(renderer); const ENV = pmrem.fromEquirectangular(envTex).texture;
+const M = {
+  chrome: new THREE.MeshStandardMaterial({ color: 0xe4e8ec, metalness: 1, roughness: .2, envMap: ENV, envMapIntensity: 1.1 }),
+  bore: new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: .9, roughness: .45, envMap: ENV, side: THREE.BackSide }),
+  boreF: new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: .9, roughness: .45, envMap: ENV }),
+  black: new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: .7 }),
+  yellow: new THREE.MeshStandardMaterial({ color: 0xf2b81c, roughness: .55 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xc4161c, metalness: .3, roughness: .38, envMap: ENV, envMapIntensity: .5 }),
+  alu: new THREE.MeshStandardMaterial({ color: 0x9aa1a8, metalness: .8, roughness: .35, envMap: ENV }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x8c8f93, metalness: .9, roughness: .3, envMap: ENV }),
+};
+for (const k in M) M[k].color.convertSRGBToLinear();
+const SM = (hex, o = {}) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: hex, roughness: 1 }, o)); m.color.convertSRGBToLinear(); return m; };
+
+// ============================================================= tool geometry (inches; 1 unit = 1 inch)
+function star12(F) {   // 12-point (double hex) opening for a hex nut F across flats
+  const s = new THREE.Path(), rf = F / 2 * 1.03, rc = F / 2 / Math.cos(Math.PI / 6) * 1.03;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 + Math.PI / 12, r = i % 2 ? rf * 1.0 : rc; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? s.lineTo(x, y) : s.moveTo(x, y); }
+  s.closePath(); return s; }
+function square(a) { const s = new THREE.Path(); s.moveTo(-a / 2, -a / 2); s.lineTo(a / 2, -a / 2); s.lineTo(a / 2, a / 2); s.lineTo(-a / 2, a / 2); s.closePath(); return s; }
+function toShape(path) { const sh = new THREE.Shape(); sh.curves = path.curves; sh.currentPoint = path.currentPoint; return sh; }
+function capHole(r, hole, up) {   // flat ring with a hole, facing +Y (up) or -Y
+  const sh = new THREE.Shape(); sh.absarc(0, 0, r, 0, Math.PI * 2, false); sh.holes.push(hole);
+  const g = new THREE.ShapeGeometry(sh, 32); g.rotateX(up ? -Math.PI / 2 : Math.PI / 2); return g; }
+function boreGeo(holePath, depth, down) {   // prism seen from the inside = a hole
+  const g = new THREE.ExtrudeGeometry(toShape(holePath), { depth, bevelEnabled: false, curveSegments: 4 });
+  g.rotateX(down ? Math.PI / 2 : -Math.PI / 2); return g; }
+function labelBand(txt, r, h) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(40,42,46,.95)'; g.font = 'bold 44px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(txt, 128, 34); g.fillText(txt, 384, 34);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  return new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 40, 1, true), new THREE.MeshStandardMaterial({ map: t, transparent: true, metalness: .5, roughness: .4, depthWrite: false })); }
+function sockDims(F, drive, deep) {
+  const d = drive === 4 ? Math.max(.47, F * 1.2 + .13) : Math.max(.69, F * 1.18 + .22);
+  const L = drive === 4 ? (deep ? 1.9 : .87) : (deep ? 2.5 : (F > .8 ? 1.2 : 1.1));
+  return { d, L }; }
+function buildSocket(F, drive, deep) {   // along +Y: square drive at y=0, 12-point opening at the top
+  const { d, L } = sockDims(F, drive, deep), r = d / 2, sq = drive === 4 ? .25 : .375;
+  const rD = Math.min(r, drive === 4 ? .235 : .345), g = new THREE.Group();
+  const prof = [new THREE.Vector2(rD - .02, 0), new THREE.Vector2(rD, .02), new THREE.Vector2(rD, L * .28), new THREE.Vector2(r, L * .28 + Math.max(.01, (r - rD) * .9)), new THREE.Vector2(r, L - .04), new THREE.Vector2(r - .03, L)];
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 44), M.chrome); body.castShadow = true; g.add(body);
+  const top = new THREE.Mesh(capHole(r - .03, star12(F), true), M.chrome); top.position.y = L; g.add(top);
+  const bore = new THREE.Mesh(boreGeo(star12(F), Math.min(L * (deep ? .5 : .42), F * .9 + .2), true), M.bore); bore.position.y = L; g.add(bore);
+  const bot = new THREE.Mesh(capHole(rD - .02, square(sq), false), M.chrome); g.add(bot);
+  const dr = new THREE.Mesh(boreGeo(square(sq), .3, false), M.bore); g.add(dr);
+  const lab = labelBand(FR(F), r + .004, Math.min(.26, L * .3)); lab.position.y = L * (deep ? .62 : .6); g.add(lab);
+  return { g, d, L, lab }; }
+function buildRatchet(drive) {   // lying flat, head at origin, handle along +X
+  const s = drive === 4 ? .72 : 1, g = new THREE.Group(), hr = .62 * s, len = 7.2 * s;
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, .42 * s, 36), M.chrome); head.position.y = .21 * s; head.castShadow = true; g.add(head);
+  const sel = new THREE.Mesh(new THREE.CylinderGeometry(.22 * s, .22 * s, .1, 20), M.steel); sel.position.set(0, .45 * s, 0); g.add(sel);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(2.2 * s, .3 * s, .5 * s), M.chrome); neck.position.set(hr + 1.0 * s, .17 * s, 0); neck.castShadow = true; g.add(neck);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.36 * s, .3 * s, len - 3 * s, 20), M.black); grip.rotation.z = Math.PI / 2; grip.position.set(hr + 2 * s + (len - 3 * s) / 2, .33 * s, 0); grip.castShadow = true; g.add(grip);
+  for (const k of [.18, .62]) { const y = new THREE.Mesh(new THREE.CylinderGeometry(.37 * s, .37 * s, .5 * s, 20), M.yellow); y.rotation.z = Math.PI / 2; y.position.set(hr + 2 * s + (len - 3 * s) * k, .33 * s, 0); g.add(y); }
+  const span = hr + 2 * s + len - 3 * s;
+  return { g, len: span + hr, w: hr * 2, h: .7 * s, off: (span - hr) / 2 }; }
+function buildExtension(len, drive) {   // lying flat along +X, centred
+  const s = drive === 4 ? .7 : 1, g = new THREE.Group();
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(.19 * s, .19 * s, len - .7 * s, 20), M.chrome); bar.rotation.z = Math.PI / 2; bar.position.set(.3 * s, .34 * s, 0); bar.castShadow = true; g.add(bar);
+  const end = new THREE.Mesh(new THREE.CylinderGeometry(.34 * s, .34 * s, .75 * s, 28), M.chrome); end.rotation.z = Math.PI / 2; end.position.set(-len / 2 + .37 * s, .34 * s, 0); end.castShadow = true; g.add(end);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(.3 * s, .375 * s, .375 * s), M.steel); tip.position.set(len / 2 - .15 * s, .34 * s, 0); g.add(tip);
+  return { g, len, w: .68 * s, h: .68 * s }; }
+function buildUJ() {
+  const g = new THREE.Group();
+  for (const x of [-.55, .55]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .8, 24), M.chrome); c.rotation.z = Math.PI / 2; c.position.set(x, .34, 0); c.castShadow = true; g.add(c); }
+  const k = new THREE.Mesh(new THREE.BoxGeometry(.42, .42, .42), M.steel); k.position.y = .34; g.add(k);
+  return { g, len: 1.9, w: .68, h: .68 }; }
+function buildBolt(F) {   // hex head on a short threaded shank, head up
+  const g = new THREE.Group(), R = F / 2 / Math.cos(Math.PI / 6), H = F * .62 + .08;
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.2, .07, 32), M.steel); w.position.y = .035; g.add(w);
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 6), M.steel); hd.position.y = .07 + H / 2; hd.rotation.y = Math.PI / 6; hd.castShadow = true; g.add(hd);
+  const ch = new THREE.Mesh(new THREE.CylinderGeometry(R * .86, R, .04, 6), M.steel); ch.position.y = .07 + H + .02; ch.rotation.y = Math.PI / 6; g.add(ch);
+  g.userData.top = .07 + H + .04; return g; }
+
+// ============================================================= the kit (drawer 1: sockets & ratchets)
+const STD38 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map(n => n / 16);    // 1/4" .. 1" in 1/16" steps
+const STD14 = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18].map(n => n / 32);             // 3/16" .. 9/16"
+const DEEP38 = [6, 7, 8, 9, 10, 11, 12, 13, 14].map(n => n / 16);                 // 3/8" .. 7/8"
+const TOOLS = [], CUTS = [];
+const FOAM = { x0: -12, x1: 12, z0: -8.2, z1: 8.2 };
+function addTool(t) { t.group = new THREE.Group(); t.inner = t.build.g; t.group.add(t.inner); scene.add(t.group);
+  t.group.traverse(o => { o.userData.tool = t; }); TOOLS.push(t); return t; }
+function layout() {
+  // row A: 1/4" drive sockets lying down (axis toward the viewer)
+  let x = -11.2;
+  for (const F of STD14) { const b = buildSocket(F, 4, false); const t = addTool({ kind: 'sock14', F, name: `ลูกบ๊อก ไดรฟ์ 1/4" เบอร์ ${FR(F)}`, build: b, orient: 'z', d: b.d, L: b.L });
+    t.home = { x: x + b.d / 2, z: -6.3 }; x += b.d + .38; }
+  { const b = buildRatchet(4); addTool({ kind: 'ratchet14', name: 'ด้ามฟรี (ratchet) ไดรฟ์ 1/4"', build: b, orient: 'x', home: { x: x + 1 + b.len / 2, z: -6.3 } }); }
+  // row B: 3/8" drive sockets standing up, 1/4" to 1"
+  x = -11.2;
+  for (const F of STD38) { const b = buildSocket(F, 6, false); const t = addTool({ kind: 'sock38', F, name: `ลูกบ๊อก ไดรฟ์ 3/8" เบอร์ ${FR(F)}`, build: b, orient: 'up', d: b.d, L: b.L });
+    t.home = { x: x + b.d / 2, z: -2.6 }; x += b.d + .42; }
+  // row C: 3/8" deep sockets lying down
+  x = -11.2;
+  for (const F of DEEP38) { const b = buildSocket(F, 6, true); const t = addTool({ kind: 'deep38', F, name: `ลูกบ๊อกยาว ไดรฟ์ 3/8" เบอร์ ${FR(F)}`, build: b, orient: 'z', d: b.d, L: b.L });
+    t.home = { x: x + b.d / 2, z: 1.75 }; x += b.d + .5; }
+  { const b = buildRatchet(6); addTool({ kind: 'ratchet38', name: 'ด้ามฟรี (ratchet) ไดรฟ์ 3/8"', build: b, orient: 'zr', home: { x: 9.6, z: .4 } }); }
+  // row D: extensions + universal joint
+  [[3, -9.4, 4.9], [6, -1.6, 4.9], [10, -6.6, 6.9]].forEach(([len, hx, hz]) => { const b = buildExtension(len, 6); addTool({ kind: 'ext' + len, name: `ข้อต่อยาว (extension) ${len}" ไดรฟ์ 3/8"`, build: b, orient: 'x', home: { x: hx, z: hz } }); });
+  { const b = buildUJ(); addTool({ kind: 'uj', name: 'ข้ออ่อน (universal joint) 3/8"', build: b, orient: 'x', home: { x: 3.6, z: 6.9 } }); }
+  for (const t of TOOLS) prepTool(t);
+}
+function prepTool(t) {   // orient the model inside its group so that the group origin = footprint centre at foam level
+  const b = t.build, i = t.inner;
+  if (t.orient === 'up') { i.position.set(0, 0, 0); t.fp = { w: t.d, h: t.d, circ: true }; t.sink = t.L * .3; }
+  else if (t.orient === 'z') { i.rotation.x = Math.PI / 2; i.position.set(0, t.d / 2, -t.L / 2); t.fp = { w: t.d, h: t.L }; t.sink = t.d * .58; }
+  else if (t.orient === 'x') { if (b.off != null) i.position.x = -b.off; t.fp = { w: b.len, h: b.w }; t.sink = b.h * .5; }
+  else if (t.orient === 'zr') { i.rotation.y = -Math.PI / 2; i.position.z = -b.off; t.fp = { w: b.w, h: b.len }; t.sink = b.h * .5; }
+  else if (t.orient === 'p') { i.rotation.y = t.rotY || 0; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const ext = (x, z) => { const [a, c] = partXZ(t, x, z); x0 = Math.min(x0, a); x1 = Math.max(x1, a); z0 = Math.min(z0, c); z1 = Math.max(z1, c); };
+    for (const p of b.parts) { if (p.c) { const [x, z, r] = p.c; ext(x - r, z - r); ext(x + r, z + r); } if (p.r) { ext(p.r[0], p.r[1]); ext(p.r[2], p.r[3]); } if (p.p) p.p.forEach(q => ext(q[0], q[1])); }
+    t.fp = { w: x1 - x0, h: z1 - z0 }; t.sink = b.h * (b.sk ?? .55); }
+  if (t.F != null && !t.fam) { t.fam = t.kind; t.short = FR(t.F); t.foamLab = FR(t.F).replace('"', ''); }
+  CUTS.push({ tool: t, x: t.home.x, z: t.home.z, fp: t.fp });
+}
+
+
+// ============================================================= drawer 2: wrenches, screwdrivers, pliers (lying flat along +X, base at y=0, centred)
+const GRIP_R = SM(0xc8282d, { roughness: .55 }), GRIP_Y = SM(0xf2b81c, { roughness: .55 }), GRIP_B = SM(0x2f6fd0, { roughness: .55 });
+function flatLabel(txt, w, h) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(40,42,46,.95)'; g.font = 'bold 64px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 50);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; }
+function flatExtrude(shape, th, m) { const g = new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 1, curveSegments: 24 });
+  g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.castShadow = true; o.position.y = .02; return o; }
+const PAINT_R = (() => { const m = new THREE.MeshPhysicalMaterial({ color: 0xc8102e, roughness: .28, clearcoat: 1, clearcoatRoughness: .15, envMap: ENV, envMapIntensity: .6 }); m.color.convertSRGBToLinear(); return m; })();
+const DIP_R = SM(0xb3121f, { roughness: .5 });
+const rotPts = (pts, a, cx = 0, cy = 0) => pts.map(p => { const x = p.x - cx, y = p.y - cy; return new THREE.Vector2(cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)); });
+const partOf = (pts, dx = 0) => ({ p: pts.map(q => [q.x + dx, -q.y]) });
+function jawHead(R, F, ang) {   // open-end head: rounded jaws, slot of width F with a round throat, slot turned 15 degrees like a real wrench
+  const h = F * .51, a = Math.asin(Math.min(.92, h / R)), sh = new THREE.Shape();
+  sh.moveTo(-R * Math.cos(a) * .96, h); sh.absarc(0, 0, R, Math.PI - a, -Math.PI + a, true); sh.lineTo(-R * .02, -h); sh.absarc(-R * .02, 0, h, -Math.PI / 2, Math.PI / 2, false); sh.closePath();
+  return new THREE.Shape(rotPts(sh.getPoints(28), ang)); }
+function buildWrench(F) {   // combination wrench, open end at -X: angled open jaw, tapered beam, 12-point box end cranked 15 degrees
+  const L = 3.2 + 8 * F, th = .15 + F * .07, Ro = 1.0 * F + .1, Rb = .74 * F + .1, g = new THREE.Group();
+  const xo = -L / 2 + Ro, xb = L / 2 - Rb;
+  const head = jawHead(Ro, F, THREE.MathUtils.degToRad(15));
+  const oh = flatExtrude(head, th, M.chrome); oh.position.x = xo; g.add(oh);
+  const hn = .42 * Ro + .03, hm = .17 * F + .11, hb = .55 * Rb;
+  const sk = new THREE.Shape(); sk.moveTo(xo + Ro * .5, hn); sk.quadraticCurveTo(xo + Ro * 1.25, hm, xo + Ro * 2.1, hm);
+  sk.lineTo(xb - Rb * 1.9, hm); sk.quadraticCurveTo(xb - Rb * 1.0, hm, xb - Rb * .3, hb); sk.lineTo(xb - Rb * .3, -hb);
+  sk.quadraticCurveTo(xb - Rb * 1.0, -hm, xb - Rb * 1.9, -hm); sk.lineTo(xo + Ro * 2.1, -hm); sk.quadraticCurveTo(xo + Ro * 1.25, -hm, xo + Ro * .5, -hn); sk.closePath();
+  const beam = flatExtrude(sk, th * .78, M.chrome); g.add(beam);
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(xb - xo - Ro * 2.4 - Rb * 1.6, .012, hm * .7), M.steel); rib.position.set((xo + Ro * 2.1 + xb - Rb * 1.9) / 2, .02 + th * .78 + .046, 0); g.add(rib);
+  const bs = new THREE.Shape(); bs.absarc(0, 0, Rb, 0, Math.PI * 2, false); bs.holes.push(star12(F));
+  const crank = new THREE.Group(); crank.position.set(xb - Rb * .9, 0, 0); crank.rotation.z = .2; g.add(crank);
+  const bh = flatExtrude(bs, th * 1.12, M.chrome); bh.position.x = Rb * .9; crank.add(bh);
+  const lab = flatLabel(FR(F), Math.min(1.1, hm * 5), hm * 1.5); lab.position.set((xo + xb) / 2, .03 + th * .78 + .05, 0); lab.rotation.z = Math.PI / 2; g.add(lab);
+  return { g, len: L, w: Ro * 2, h: th + .02, lab, parts: [{ c: [xo, 0, Ro] }, { c: [xb, 0, Rb] }, partOf(sk.getPoints(10))] }; }
+function buildScrewdriver(tip, size, blade) {   // hard red handle with flats and a ferrule, hex bolster, shaped tip; handle at -X
+  const hl = 3.7, len = hl + blade + .45, x0 = -len / 2, g = new THREE.Group(), y = .5, br = tip === 'PH' ? (size === 1 ? .085 : .11) : (size > 5 ? .12 : .095);
+  const prof = [[0, 0], [.28, 0], [.4, .08], [.46, .5], [.5, 1.4], [.51, 2.3], [.47, 3.0], [.36, 3.42], [.25, 3.6], [.2, 3.7], [0, 3.7]].map(([r, h]) => new THREE.Vector2(r, h));
+  const hd = new THREE.Mesh(new THREE.LatheGeometry(prof, 9), PAINT_R); hd.rotation.z = -Math.PI / 2; hd.position.set(x0, y, 0); hd.castShadow = true; g.add(hd);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.29, .29, .03, 20), M.black); cap.rotation.z = Math.PI / 2; cap.position.set(x0 - .005, y, 0); g.add(cap);
+  const fer = new THREE.Mesh(new THREE.CylinderGeometry(.2, .22, .22, 20), M.chrome); fer.rotation.z = Math.PI / 2; fer.position.set(x0 + hl + .08, y, 0); g.add(fer);
+  const hex = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .26, 6), M.chrome); hex.rotation.z = Math.PI / 2; hex.position.set(x0 + hl + .32, y, 0); g.add(hex);
+  const bl = new THREE.Mesh(new THREE.CylinderGeometry(br, br, blade, 16), M.chrome); bl.rotation.z = Math.PI / 2; bl.position.set(x0 + hl + .45 + blade / 2 - .2, y, 0); bl.castShadow = true; g.add(bl);
+  if (tip === 'PH') { const c = new THREE.Mesh(new THREE.ConeGeometry(br * 1.05, .34, 4), M.steel); c.rotation.z = -Math.PI / 2; c.rotation.x = Math.PI / 4; c.position.set(len / 2 - .17, y, 0); g.add(c); }
+  else { const w = size / 25.4, tg = new THREE.BoxGeometry(.5, .2, w, 1, 1, 1), pa = tg.attributes.position;   // flat blade: wide and thin at the tip
+    for (let k = 0; k < pa.count; k++) if (pa.getX(k) > 0) { pa.setY(k, pa.getY(k) * .2); } else { pa.setZ(k, pa.getZ(k) * (2 * br / w)); pa.setY(k, pa.getY(k) * (2 * br / .2) * .5); }
+    tg.computeVertexNormals(); const c = new THREE.Mesh(tg, M.steel); c.position.set(len / 2 - .25, y, 0); g.add(c); }
+  const lab = flatLabel(tip === 'PH' ? 'PH' + size : size.toFixed(1), .9, .34); lab.position.set(x0 + 2.0, y + .52, 0); g.add(lab);
+  return { g, len, w: 1.04, h: 1.0, lab, parts: [{ r: [x0, -.52, x0 + hl, .52] }, { r: [x0 + hl, -.22, len / 2, .22] }] }; }
+function buildPliers(kind, len) {   // two forged halves seen from above, dipped red grips, rivet; handles at -X
+  const P = { comb: { jl: 1.55, jw: .36, tw: .2 }, side: { jl: .95, jw: .4, tw: .05 }, round: { jl: 2.3, jw: .3, tw: .07 }, twist: { jl: 2.2, jw: .3, tw: .08 } }[kind];
+  const g = new THREE.Group(), x0 = -len / 2, tx = len / 2, px = tx - P.jl, th = .24;
+  const half = new THREE.Shape(); half.moveTo(tx, 0); half.lineTo(tx, P.tw);
+  half.quadraticCurveTo(px + P.jl * .45, P.jw * (kind === 'side' ? 1.05 : .95), px + .15, P.jw + .08);
+  half.quadraticCurveTo(px - .55, P.jw + .2, px - 1.5, .46); half.quadraticCurveTo(x0 + 1.4, .57, x0, .63);
+  half.lineTo(x0, .32); half.quadraticCurveTo(x0 + 2.0, .25, px - 1.0, .09); half.lineTo(px, 0); half.closePath();
+  const up = flatExtrude(half, th, M.chrome); up.position.y = .05; g.add(up);
+  const lo = flatExtrude(new THREE.Shape(half.getPoints(12).map(q => new THREE.Vector2(q.x, -q.y))), th, M.chrome); g.add(lo);
+  const gE = px - 1.75, oA = x => .46 + (.63 - .46) * (px - 1.5 - x) / (px - 1.5 - x0), iA = x => .09 + (.32 - .09) * (px - 1 - x) / (px - 1 - x0);
+  const gripPts = sg => [[x0 - .1, iA(x0) - .06], [x0 - .1, oA(x0) + .07], [gE, oA(gE) + .07], [gE + .25, (oA(gE) + iA(gE)) / 2], [gE, iA(gE) - .06]].map(([x, z]) => new THREE.Vector2(x, sg * z));
+  const parts = [partOf(half.getPoints(12)), partOf(half.getPoints(12).map(q => ({ x: q.x, y: -q.y }))), { c: [px, 0, .36] }];
+  for (const sg of [1, -1]) { const pts = gripPts(sg); const gs = new THREE.Shape(sg > 0 ? pts : pts.reverse());
+    const gm = new THREE.ExtrudeGeometry(gs, { depth: th + .06, bevelEnabled: true, bevelThickness: .07, bevelSize: .06, bevelSegments: 3 }); gm.rotateX(-Math.PI / 2);
+    const o = new THREE.Mesh(gm, kind === 'twist' ? GRIP_B : DIP_R); o.position.y = .07; o.castShadow = true; g.add(o); parts.push(partOf(gs.getPoints())); }
+  const pv = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, th + .1, 24), M.steel); pv.position.set(px, .15, 0); g.add(pv);
+  if (kind === 'round') for (const sg of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(.13, P.jl, 16), M.chrome); c.rotation.z = -Math.PI / 2; c.position.set(px + P.jl / 2 + .08, .17, sg * .1); c.castShadow = true; g.add(c); }
+  if (kind === 'twist') { const sp = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.0, 10), M.steel); sp.rotation.z = Math.PI / 2; sp.position.set(x0 + 1.5, .32, 0); g.add(sp);
+    for (let k = 0; k < 9; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.085, .022, 6, 12), M.steel); r.rotation.y = Math.PI / 2; r.position.set(x0 + .6 + k * .22, .32, 0); g.add(r); }
+    const kb = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .3, 16), M.chrome); kb.rotation.z = Math.PI / 2; kb.position.set(x0 + .35, .32, 0); g.add(kb); }
+  return { g, len, w: 1.4, h: th + .25, parts }; }
+function buildAdjustable(len) {   // head with the fixed jaw at -X (15 degrees), sliding jaw, knurled worm, slim handle with a hang hole
+  const g = new THREE.Group(), R = .95, xo = -len / 2 + R, th = .3;
+  const hd = flatExtrude(jawHead(R, .85, THREE.MathUtils.degToRad(15)), th, M.chrome); hd.position.x = xo; g.add(hd);
+  const hs = new THREE.Shape(); hs.moveTo(xo + R * .55, .48); hs.quadraticCurveTo(xo + R * 1.6, .3, xo + R * 2.4, .3); hs.lineTo(len / 2 - .35, .34); hs.absarc(len / 2 - .35, 0, .34, Math.PI / 2, -Math.PI / 2, true);
+  hs.lineTo(xo + R * 2.4, -.3); hs.quadraticCurveTo(xo + R * 1.6, -.3, xo + R * .55, -.48); hs.closePath();
+  const hole = new THREE.Path(); hole.absarc(len / 2 - .35, 0, .15, 0, Math.PI * 2, true); hs.holes.push(hole);
+  g.add(flatExtrude(hs, th * .8, M.chrome));
+  const jw = new THREE.Mesh(new THREE.BoxGeometry(.5, th * .9, .32), M.chrome); jw.position.set(xo - .2, .16, -.55); jw.rotation.y = .26; g.add(jw);
+  const wm = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .42, 14), M.steel); wm.position.set(xo + .35, th + .08, -.2); wm.rotation.x = Math.PI / 2; g.add(wm);
+  return { g, len, w: R * 2, h: th * .8 + .02, parts: [{ c: [xo, 0, R] }, partOf(hs.getPoints(8))] }; }
+const WR_SIZES = [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16].map(n => n / 16);
+function layout2() {
+  let x = -11.25, prev = 0;
+  WR_SIZES.forEach(F => { const b = buildWrench(F), Ro = b.w / 2;
+    x += prev ? prev + Ro + .16 : Ro; prev = Ro;
+    addTool({ kind: 'wrench', F, fam: 'wrench', short: FR(F), foamLab: FR(F).replace('"', ''), labBelow: true, name: `ประแจแหวนข้างปากตาย เบอร์ ${FR(F)}`, build: b, orient: 'p', rotY: -Math.PI / 2, home: { x, z: -7.8 + b.len / 2 } }); });
+  [['F', 4.0, 3.0], ['F', 5.5, 4.0], ['PH', 1, 3.0], ['PH', 2, 4.0]].forEach(([tp, sz, bl], i) => { const b = buildScrewdriver(tp, sz, bl), lab = tp === 'PH' ? 'PH' + sz : sz.toFixed(1);
+    addTool({ kind: 'sd', fam: 'sd', short: tp === 'PH' ? `แฉก PH${sz}` : `แบน ${sz.toFixed(1)}`, foamLab: lab, labBelow: true, name: tp === 'PH' ? `ไขควงแฉก (Phillips) PH${sz}` : `ไขควงปากแบน ${sz.toFixed(1)} มม.`, build: b, orient: 'p', rotY: -Math.PI / 2, home: { x: 7.2 + i * 1.3, z: -7.9 + b.len / 2 } }); });
+  [['comb', 6.3, 'คีมปากจิ้งจก (combination pliers)', 'คีมปากจิ้งจก', -7.9], ['side', 6.3, 'คีมตัด (side cutter)', 'คีมตัด', -1.25], ['round', 7.9, 'คีมปากกลม (round nose pliers)', 'คีมปากกลม', 6.2]].forEach(([k, len, nm, sh, hx]) => {
+    addTool({ kind: 'pl_' + k, fam: 'misc', short: sh, name: nm, build: buildPliers(k, len), orient: 'p', home: { x: hx, z: 4.75 } }); });
+  addTool({ kind: 'pl_twist', fam: 'misc', short: 'คีมบิดลวด', name: 'คีมบิดลวดล็อก (safety wire twisting pliers)', build: buildPliers('twist', 8.1), orient: 'p', home: { x: -7.0, z: 6.95 } });
+  addTool({ kind: 'adj', fam: 'misc', short: 'ประแจเลื่อน', name: 'ประแจเลื่อน (adjustable wrench) 8"', build: buildAdjustable(6.8), orient: 'p', home: { x: 2.0, z: 6.95 } });
+  for (const t of TOOLS) prepTool(t);
+}
+
+// ============================================================= drawer 3: striking, punches, inspection & measuring (lying flat along +X, base y=0, centred)
+const WOOD = SM(0xc08a55, { roughness: .6 }), NYLON = SM(0xf1eee6, { roughness: .45 }), ALU = SM(0x26282b, { roughness: .35, metalness: .7 }), MIRR = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: .02, envMap: ENV });
+function rodX(r, len, m, x, y, z = 0, seg = 18, r2) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, seg), m); o.rotation.z = -Math.PI / 2; o.position.set(x, y, z); o.castShadow = true; return o; }   // +X axis, r at -X end, r2 at +X end
+function rodZ(r, len, m, x, y, z = 0, seg = 18, r2) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, seg), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); o.castShadow = true; return o; }
+function knurlTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#d8dce0'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#7d838a'; g.lineWidth = 3;
+  for (let i = -64; i < 128; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 2); return t; }
+const KNURL = new THREE.MeshStandardMaterial({ map: knurlTex(), metalness: .9, roughness: .4, envMap: ENV });
+function buildHammer() {   // DIN machinist hammer: ash handle, square face, cross peen; head at +X, face toward -Z
+  const g = new THREE.Group(), len = 11.5, hx = len / 2 - .6;
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, len - 1.0, 16), WOOD); hd.rotation.z = -Math.PI / 2; hd.scale.set(1, 1, .7); hd.position.set(-.5, .36, 0); hd.castShadow = true; g.add(hd);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 2.2), M.steel); body.position.set(hx, .5, -.2); body.castShadow = true; g.add(body);
+  const face = new THREE.Mesh(new THREE.BoxGeometry(.95, .9, .3), M.chrome); face.position.set(hx, .5, -1.45); g.add(face);
+  const ws = new THREE.Shape(); ws.moveTo(-.52, 0); ws.lineTo(.52, 0); ws.lineTo(.08, 1.5); ws.lineTo(-.08, 1.5); ws.closePath();   // cross peen wedge
+  const wg = new THREE.ExtrudeGeometry(ws, { depth: 1.0, bevelEnabled: false }); wg.rotateX(Math.PI / 2); const w = new THREE.Mesh(wg, M.steel); w.position.set(hx, 1.0, .9); w.rotation.y = 0; w.castShadow = true; g.add(w);
+  const wedge = new THREE.Mesh(new THREE.BoxGeometry(.25, .02, .5), M.steel); wedge.position.set(hx, 1.01, -.2); g.add(wedge);
+  return { g, len, w: 4, h: 1.0, parts: [{ r: [-len / 2, -.5, hx - .5, .5] }, { r: [hx - .55, -1.65, hx + .55, 2.45] }], zoff: true }; }
+function buildMallet() {   // two white nylon tips on a steel body, red grip; head at +X
+  const g = new THREE.Group(), len = 10.5, hx = len / 2 - .75;
+  g.add(rodX(.24, len - 1.6, M.chrome, -.8, .7));
+  const gr = rodX(.48, 4.2, DIP_R, -len / 2 + 2.1, .7, 0, 20, .44); g.add(gr);
+  g.add(rodZ(.7, 1.6, M.steel, hx, .72, 0, 24));
+  for (const sg of [-1, 1]) g.add(rodZ(.66, .55, NYLON, hx, .72, sg * 1.07, 24));
+  return { g, len, w: 2.9, h: 1.44, parts: [{ r: [-len / 2, -.5, hx - .6, .5] }, { r: [hx - .72, -1.38, hx + .72, 1.38] }] }; }
+function buildPunch(dmm, centre) {   // knurled body, taper, pin (or centre point) toward +X
+  const g = new THREE.Group(), d = dmm / 25.4, len = centre ? 4.8 : 5.6, x0 = -len / 2, r = .2;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 3.2, 16), KNURL); body.rotation.z = -Math.PI / 2; body.position.set(x0 + 1.6, r, 0); body.castShadow = true; g.add(body);
+  g.add(rodX(r, .9, M.chrome, x0 + 3.65, r, 0, 16, centre ? .1 : Math.max(d / 2, .05)));
+  if (centre) { const c = new THREE.Mesh(new THREE.ConeGeometry(.1, .7, 14), M.steel); c.rotation.z = -Math.PI / 2; c.position.set(len / 2 - .35, r, 0); g.add(c); }
+  else g.add(rodX(d / 2, len - 4.1, M.steel, x0 + 4.1 + (len - 4.1) / 2, r, 0, 12));
+  const lab = flatLabel(centre ? 'C' : dmm + 'mm', .8, .26); lab.position.set(x0 + 1.6, r * 2 + .01, 0); lab.rotation.z = 0; g.add(lab);
+  return { g, len, w: .42, h: .42, lab, parts: [{ r: [x0, -.21, len / 2, .21] }] }; }
+function buildMirror() {   // telescopic inspection mirror (closed), round mirror on a swivel at +X
+  const g = new THREE.Group(), len = 7.4, x0 = -len / 2;
+  g.add(rodX(.26, 3.0, M.black, x0 + 1.5, .3, 0, 18, .22)); g.add(rodX(.13, 2.4, M.chrome, x0 + 4.2, .3)); g.add(rodX(.09, 1.2, M.chrome, x0 + 6.0, .3));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 10), M.chrome); ball.position.set(x0 + 6.65, .3, 0); g.add(ball);
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, .1, 32), M.chrome); back.position.set(len / 2 - .62, .3, 0); back.castShadow = true; g.add(back);
+  const gl = new THREE.Mesh(new THREE.CircleGeometry(.56, 32), MIRR); gl.rotation.x = -Math.PI / 2; gl.position.set(len / 2 - .62, .36, 0); g.add(gl);
+  return { g, len, w: 1.3, h: .6, parts: [{ r: [x0, -.28, len / 2 - 1.1, .28] }, { c: [len / 2 - .62, 0, .66] }] }; }
+function buildMagPick() {   // pen-style telescopic magnet with a pocket clip
+  const g = new THREE.Group(), len = 6.2, x0 = -len / 2;
+  g.add(rodX(.2, 3.2, M.chrome, x0 + 1.6, .22)); g.add(rodX(.12, 2.4, M.chrome, x0 + 4.4, .22));
+  const mag = rodX(.18, .6, ALU, len / 2 - .3, .22); g.add(mag);
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(1.6, .05, .12), M.chrome); clip.position.set(x0 + .9, .46, 0); g.add(clip);
+  return { g, len, w: .44, h: .44, parts: [{ r: [x0, -.22, len / 2, .22] }] }; }
+function buildFlexPick() {   // plunger handle, flexible black spring shaft, claw fingers at +X
+  const g = new THREE.Group(), len = 8.6, x0 = -len / 2;
+  g.add(rodX(.32, 2.6, DIP_R, x0 + 1.3, .34)); const pl = rodX(.14, .5, M.chrome, x0 - .1, .34); g.add(pl);
+  const coil = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 5, 12), M.black); coil.rotation.z = -Math.PI / 2; coil.position.set(x0 + 5.1, .34, 0); g.add(coil);
+  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.TorusGeometry(.32, .025, 6, 12, Math.PI * .8), M.steel); f.position.set(len / 2 - .45, .34, 0); f.rotation.set(Math.PI / 2, k * Math.PI / 2, Math.PI / 2); g.add(f); }
+  return { g, len, w: .8, h: .7, parts: [{ r: [x0 - .3, -.34, x0 + 2.6, .34] }, { r: [x0 + 2.6, -.16, len / 2 - .8, .16] }, { c: [len / 2 - .45, 0, .4] }] }; }
+function buildExtractor() {   // cotter pin puller: red handle, steel shank ending in a curved hook
+  const g = new THREE.Group(), len = 6.4, x0 = -len / 2;
+  g.add(rodX(.34, 3.0, DIP_R, x0 + 1.5, .36, 0, 20, .3)); g.add(rodX(.09, 2.6, M.chrome, x0 + 4.3, .36));
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(.28, .06, 8, 18, Math.PI * 1.1), M.steel); hook.position.set(len / 2 - .3, .36, -.28); hook.rotation.x = -Math.PI / 2; g.add(hook);
+  return { g, len, w: 1.0, h: .72, parts: [{ r: [x0, -.36, x0 + 3, .36] }, { r: [x0 + 3, -.12, len / 2 - .4, .12] }, { c: [len / 2 - .3, -.28, .38] }] }; }
+function buildScriber() {   // knurled body with a straight point and a bent point
+  const g = new THREE.Group(), len = 9, x0 = -len / 2;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 4.5, 14), KNURL); body.rotation.z = -Math.PI / 2; body.position.set(0, .2, 0); body.castShadow = true; g.add(body);
+  g.add(rodX(.07, 2.2, M.steel, 3.35, .2, 0, 10, .015));
+  g.add(rodX(.07, 1.7, M.steel, -3.1, .2, 0, 10)); const bend = rodZ(.06, .6, M.steel, x0 + .2, .2, -.25, 10, .015); g.add(bend);
+  return { g, len, w: .7, h: .4, parts: [{ r: [x0, -.55, len / 2, .2] }] }; }
+function buildHacksaw() {   // tubular frame with a pistol grip, blade along the bottom (toward +Z)
+  const g = new THREE.Group(), len = 12.6, x0 = -len / 2, x1 = len / 2 - .3, top = -1.4, bot = 1.3;
+  const tube = (a, b, r = .14, m = M.chrome) => { const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 12), m);
+    o.position.copy(p).add(q).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); };
+  tube([x0 + 2.2, .3, top], [x1, .3, top]); tube([x1, .3, top], [x1, .3, bot]); tube([x0 + 2.2, .3, top], [x0 + 2.2, .3, bot]);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 2.2, .05, .5), M.steel); blade.position.set((x0 + 2.2 + x1) / 2, .3, bot - .1); g.add(blade);
+  for (let k = 0; k < 40; k++) { const tth = new THREE.Mesh(new THREE.BoxGeometry(.08, .05, .08), M.steel); tth.position.set(x0 + 2.4 + k * (x1 - x0 - 2.6) / 40, .3, bot + .18); tth.rotation.y = .8; g.add(tth); }
+  const gs = new THREE.Shape(); gs.moveTo(0, 0); gs.lineTo(.9, .2); gs.lineTo(1.1, 2.4); gs.quadraticCurveTo(.6, 2.9, 0, 2.6); gs.lineTo(-.3, .4); gs.closePath();
+  const gg = new THREE.ExtrudeGeometry(gs, { depth: .5, bevelEnabled: true, bevelThickness: .1, bevelSize: .1, bevelSegments: 2 }); gg.rotateX(Math.PI / 2);
+  const grip = new THREE.Mesh(gg, DIP_R); grip.position.set(x0 + .8, .55, top + .1); grip.rotation.y = 0; grip.castShadow = true; g.add(grip);
+  return { g, len, w: bot - top + .7, h: .7, sk: .25, parts: [{ r: [x0 + 2, top - .2, x1 + .2, top + .2] }, { r: [x1 - .2, top, x1 + .2, bot] }, { r: [x0 + 2, bot - .4, x1, bot + .3] }, { r: [x0 + .4, top - .1, x0 + 2.3, top + 3.1] }] }; }
+function fileTex() { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#80868d'; g.fillRect(0, 0, 128, 32); g.strokeStyle = '#4a4f55'; g.lineWidth = 1.5;
+  for (let i = -32; i < 160; i += 4) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 32); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); return t; }
+const FILEM = new THREE.MeshStandardMaterial({ map: fileTex(), metalness: .7, roughness: .55, envMap: ENV });
+function buildFile(round) {   // hardened file with a cut pattern, red handle at -X
+  const g = new THREE.Group(), len = 8.6, x0 = -len / 2, bl = 4.6;
+  g.add(rodX(.4, 3.2, DIP_R, x0 + 1.6, .42, 0, 18, .3)); g.add(rodX(.24, .25, M.chrome, x0 + 3.3, .42));
+  if (round) g.add(rodX(.17, bl, FILEM, len / 2 - bl / 2, .42, 0, 14, .07));
+  else { const b = new THREE.Mesh(new THREE.BoxGeometry(bl, .16, .5), FILEM); const pa = b.geometry.attributes.position; for (let k = 0; k < pa.count; k++) if (pa.getX(k) > 0) { pa.setZ(k, pa.getZ(k) * .55); pa.setY(k, pa.getY(k) * .7); } b.geometry.computeVertexNormals(); b.position.set(len / 2 - bl / 2, .42, 0); b.castShadow = true; g.add(b); }
+  return { g, len, w: .84, h: .84, parts: [{ r: [x0, -.42, x0 + 3.4, .42] }, { r: [x0 + 3.4, -.27, len / 2, .27] }] }; }
+function buildTorch() {   // aluminium LED torch: knurled black body, wider head with lens at +X, tail switch
+  const g = new THREE.Group(), len = 5.8, x0 = -len / 2;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, 3.8, 24), ALU); body.rotation.z = -Math.PI / 2; body.position.set(x0 + 1.9, .56, 0); body.castShadow = true; g.add(body);
+  g.add(rodX(.44, 1.6, ALU, x0 + 4.6, .56, 0, 24, .56)); g.add(rodX(.4, .3, M.black, x0 - .1, .56, 0, 20));
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(.48, 24), new THREE.MeshBasicMaterial({ color: 0xfff6d8 })); lens.rotation.y = Math.PI / 2; lens.position.set(len / 2 + .005, .56, 0); g.add(lens);
+  return { g, len, w: 1.12, h: 1.12, parts: [{ r: [x0 - .25, -.46, x0 + 3.8, .46] }, { r: [x0 + 3.8, -.58, len / 2 + .05, .58] }] }; }
+function buildTape() {   // 16 ft magnetic tape: rounded red case with black side, blade hook and lock
+  const g = new THREE.Group(), s2 = 1.3;
+  const cs = new THREE.Shape(); cs.moveTo(-s2, -s2 + .5); cs.quadraticCurveTo(-s2, -s2, -s2 + .5, -s2); cs.lineTo(s2 - .2, -s2); cs.lineTo(s2, -s2 + .2); cs.lineTo(s2, s2 - .5); cs.quadraticCurveTo(s2, s2, s2 - .5, s2); cs.lineTo(-s2 + .5, s2); cs.quadraticCurveTo(-s2, s2, -s2, s2 - .5); cs.closePath();
+  const body = flatExtrude(cs, .9, PAINT_R); g.add(body); const side = flatExtrude(cs, .22, M.black); side.position.y = .94; side.scale.set(.86, 1, .86); g.add(side);
+  const hook = new THREE.Mesh(new THREE.BoxGeometry(.12, .5, .9), M.chrome); hook.position.set(s2 + .06, .3, -s2 + .6); g.add(hook);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(.3, .25, .5), M.black); lock.position.set(0, 1.0, -s2 + .1); g.add(lock);
+  return { g, len: s2 * 2 + .2, w: s2 * 2, h: 1.2, parts: [{ r: [-s2, -s2, s2 + .15, s2] }] }; }
+function ruleTex() { const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#cfd4d9'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#222';
+  for (let i = 0; i <= 128; i++) { const x = 8 + i * 1008 / 128, h = i % 16 === 0 ? 40 : i % 8 === 0 ? 28 : i % 4 === 0 ? 20 : 12; g.fillRect(x, 0, 2, h); if (i % 16 === 0 && i) { g.font = 'bold 26px Arial'; g.fillText(i / 16, x - 8, 72); } }
+  return new THREE.CanvasTexture(c); }
+function buildRule() { const g = new THREE.Group(), len = 8.3;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, .04, .75), [M.chrome, M.chrome, new THREE.MeshStandardMaterial({ map: ruleTex(), metalness: .6, roughness: .35, envMap: ENV }), M.chrome, M.chrome, M.chrome]); m.position.y = .05; m.castShadow = true; g.add(m);
+  return { g, len, w: .75, h: .1, sk: .1, parts: [{ r: [-len / 2, -.375, len / 2, .375] }] }; }
+function layout3() {
+  const add = (o, b) => addTool(Object.assign({ build: b, orient: 'p' }, o));
+  add({ kind: 'hacksaw', fam: 'misc3', short: 'เลื่อยตัดเหล็ก', name: 'เลื่อยตัดเหล็ก (hacksaw)', home: { x: -5.2, z: -6.15 } }, buildHacksaw());
+  add({ kind: 'hammer', fam: 'misc3', short: 'ค้อนหัวตัด', name: 'ค้อนหัวตัด (machinist hammer, DIN 300 g)', home: { x: 5.6, z: -5.5 } }, buildHammer());
+  add({ kind: 'mallet', fam: 'misc3', short: 'ค้อนหัวไนลอน', name: 'ค้อนหัวไนลอน (nylon tip mallet 35 mm)', home: { x: -6.2, z: -2.35 } }, buildMallet());
+  add({ kind: 'tape', fam: 'measure', short: 'ตลับเมตร', name: 'ตลับเมตรแม่เหล็ก 16 ฟุต (magnetic tape)', home: { x: 1.7, z: -2.35 } }, buildTape());
+  let x = -11.0; const row = (o, b, gap = .45) => { const t = add(Object.assign({ rotY: -Math.PI / 2 }, o), b); t.home = { x: x + b.w / 2, z: -.8 + b.len / 2 + (o.dz || 0) }; x += b.w + gap; return t; };
+  [2, 3, 4, 5].forEach(d => row({ kind: 'punch' + d, fam: 'punch', F: d, short: `เหล็กส่ง ${d} มม.`, foamLab: d + 'mm', labBelow: true, name: `เหล็กส่ง (pin punch) ${d} มม.` }, buildPunch(d)));
+  row({ kind: 'cpunch', fam: 'punch', short: 'เหล็กนำศูนย์', foamLab: 'C', labBelow: true, name: 'เหล็กนำศูนย์ (centre punch)' }, buildPunch(4, true), .7);
+  row({ kind: 'file_flat', fam: 'file', short: 'ตะไบแบน', name: 'ตะไบแบน 4" (hand file)' }, buildFile(false));
+  row({ kind: 'file_round', fam: 'file', short: 'ตะไบกลม', name: 'ตะไบกลม 4" (round file)' }, buildFile(true), .7);
+  row({ kind: 'scriber', fam: 'measure', short: 'เหล็กขีด', name: 'เหล็กขีด (offset scriber)' }, buildScriber(), .6);
+  row({ kind: 'rule', fam: 'measure', short: 'ไม้บรรทัดเหล็ก', name: 'ไม้บรรทัดเหล็ก 8" (steel rule)' }, buildRule(), .7);
+  row({ kind: 'mirror', fam: 'insp', short: 'กระจกส่อง', name: 'กระจกส่องตรวจ (telescopic inspection mirror)' }, buildMirror(), .6);
+  row({ kind: 'magpick', fam: 'insp', short: 'แม่เหล็กหยิบของ', name: 'แท่งแม่เหล็กหยิบของ (magnetic pick-up)' }, buildMagPick(), .6);
+  row({ kind: 'flexpick', fam: 'insp', short: 'ก้ามปูหยิบของ', name: 'ก้ามปูหยิบของ (flexible pick-up tool)' }, buildFlexPick(), .6);
+  row({ kind: 'extractor', fam: 'insp', short: 'ที่ถอนปิ๊น', name: 'ที่ถอนปิ๊น (cotter pin extractor)' }, buildExtractor(), .6);
+  row({ kind: 'torch', fam: 'insp', short: 'ไฟฉาย', name: 'ไฟฉาย LED' }, buildTorch());
+  for (const t of TOOLS) prepTool(t);
+}
+
+const partXZ = (t, x, z) => { const a = t.rotY || 0, c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, -x * s + z * c]; };
+
+// ============================================================= drawer, foam (two-colour, printed sizes), bench
+const foamCanvas = document.createElement('canvas'); foamCanvas.width = 2048; foamCanvas.height = Math.round(2048 * (FOAM.z1 - FOAM.z0) / (FOAM.x1 - FOAM.x0));
+const foamTex = new THREE.CanvasTexture(foamCanvas); foamTex.anisotropy = 8; foamTex.encoding = THREE.sRGBEncoding;
+const PX = foamCanvas.width / (FOAM.x1 - FOAM.x0);
+function cutPath(g, c, grow) {
+  const t = c.tool, x = (c.x - FOAM.x0) * PX, y = (c.z - FOAM.z0) * PX, w = (c.fp.w + grow) * PX, h = (c.fp.h + grow) * PX;
+  g.beginPath();
+  if (c.fp.circ) g.arc(x, y, w / 2, 0, Math.PI * 2);
+  else if (/ratchet/.test(t.kind)) {   // head circle + handle
+    const b = t.build, hr = (b.w / 2 + grow / 2) * PX, hw = (.42 * (t.kind === 'ratchet14' ? .72 : 1) + grow / 2) * PX;
+    if (t.orient === 'x') { const hx = x - (b.len / 2 - b.w / 2) * PX; g.arc(hx, y, hr, 0, Math.PI * 2); g.roundRect ? g.roundRect(hx, y - hw, w - b.w / 2 * PX, hw * 2, hw) : g.rect(hx, y - hw, w - b.w / 2 * PX, hw * 2); }
+    else { const hy = y - (b.len / 2 - b.w / 2) * PX; g.arc(x, hy, hr, 0, Math.PI * 2); g.roundRect ? g.roundRect(x - hw, hy, hw * 2, h - b.w / 2 * PX, hw) : g.rect(x - hw, hy, hw * 2, h - b.w / 2 * PX); }
+  } else { const r = Math.min(w, h) * .3; g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h, r) : g.rect(x - w / 2, y - h / 2, w, h); }
+}
+function fillCut(g, c, grow, style) {
+  g.fillStyle = style; const t = c.tool;
+  if (!t.build.parts) { cutPath(g, c, grow); g.fill(); return; }
+  const P = (x, z) => { const [a, b] = partXZ(t, x, z); return [(c.x + a - FOAM.x0) * PX, (c.z + b - FOAM.z0) * PX]; };
+  for (const p of t.build.parts) { g.beginPath();
+    if (p.c) { const [x, y] = P(p.c[0], p.c[1]); g.arc(x, y, (p.c[2] + grow / 2) * PX, 0, Math.PI * 2); }
+    else if (p.r) { const a = P(p.r[0] - grow / 2, p.r[1] - grow / 2), b = P(p.r[2] + grow / 2, p.r[3] + grow / 2), x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+      g.roundRect ? g.roundRect(x, y, w, h, Math.min(w, h) * .45) : g.rect(x, y, w, h); }
+    else if (p.p) { p.p.forEach((q, i) => { const [x, y] = P(q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); if (grow > 0) { g.strokeStyle = style; g.lineWidth = grow * PX; g.lineJoin = 'round'; g.stroke(); } }
+    g.fill(); } }
+function drawFoam(labels) {
+  const g = foamCanvas.getContext('2d'), W = foamCanvas.width, H = foamCanvas.height;
+  g.fillStyle = '#2c2f33'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.05)'; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }   // foam grain
+  for (const c of CUTS) { fillCut(g, c, .16, '#17181a'); fillCut(g, c, .12, '#b5141a');
+    const x = (c.x - FOAM.x0) * PX, y = (c.z - FOAM.z0) * PX, gr = g.createRadialGradient(x, y, 2, x, y, Math.max(c.fp.w, c.fp.h) * PX * .7);
+    gr.addColorStop(0, '#d01a20'); gr.addColorStop(1, '#8a0e13'); fillCut(g, c, .02, gr); }
+  if (labels) { g.fillStyle = '#e9ecef'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const c of CUTS) { const t = c.tool; if (t.foamLab == null) continue; const x = (c.x - FOAM.x0) * PX;
+      const y = (t.labBelow ? c.z + c.fp.h / 2 + .3 : t.orient === 'up' ? c.z - c.fp.h / 2 - .3 : c.z - c.fp.h / 2 - .28) - FOAM.z0;
+      g.font = `bold ${t.kind === 'sock14' ? 22 : 26}px Arial,sans-serif`; g.fillText(t.foamLab, x, y * PX); }
+    g.font = 'bold 20px Arial,sans-serif'; g.fillStyle = '#9aa1a8'; g.textAlign = 'left';
+    for (const [txt, hx, hz] of (DRAWERS[curDrawer] || {}).heads || []) g.fillText(txt, (hx - FOAM.x0) * PX, (hz - FOAM.z0) * PX); }
+  g.fillStyle = '#c4161c'; g.font = 'bold 30px Arial,sans-serif'; g.textAlign = 'right'; g.fillText((DRAWERS[curDrawer] || {}).title || '', W - 24, H - 26);
+  foamTex.needsUpdate = true;
+}
+function buildWorld() {
+  const fw = FOAM.x1 - FOAM.x0, fd = FOAM.z1 - FOAM.z0;
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), new THREE.MeshStandardMaterial({ map: foamTex, roughness: .95 }));
+  foam.rotation.x = -Math.PI / 2; foam.receiveShadow = true; scene.add(foam);
+  const wall = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M.red); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  wall(fw + 1.2, 3, .6, 0, -1.2, FOAM.z0 - .3); wall(.6, 3, fd, FOAM.x0 - .3, -1.2, 0); wall(.6, 3, fd, FOAM.x1 + .3, -1.2, 0);
+  wall(fw + 1.6, 3.6, .9, 0, -1.3, FOAM.z1 + .45);                                   // drawer front
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, fw - 2, 20), M.steel); bar.rotation.z = Math.PI / 2; bar.position.set(0, -.6, FOAM.z1 + 1.15); scene.add(bar);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(fw + 3, 6, 5), M.red); cab.position.set(0, -.2, FOAM.z0 - 3.2); cab.castShadow = cab.receiveShadow = true; scene.add(cab);
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), SM(0x343b36));
+  mat.rotation.x = -Math.PI / 2; mat.position.set(4, -.002, 22); mat.receiveShadow = true; scene.add(mat);   // rubber bench mat in front of the drawer
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(14, 22), SM(0x343b36));
+  side.rotation.x = -Math.PI / 2; side.position.set(20, -.002, 0); side.receiveShadow = true; scene.add(side);
+}
+// the bolt station (nut game): an engine mount bracket on the bench to the right of the drawer
+const STATION = new THREE.Group(); STATION.position.set(17, 0, -.5); scene.add(STATION);
+{ const blk = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.2, 4.5), M.alu); blk.position.y = .6; blk.castShadow = blk.receiveShadow = true; STATION.add(blk);
+  for (const [x, z] of [[-2.2, -1.8], [2.2, -1.8], [-2.2, 1.8], [2.2, 1.8]]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .15, 6), M.steel); s.position.set(x, 1.27, z); STATION.add(s); } }
+let BOLT = null;
+
+// ============================================================= camera framing, input
+const view = { tx: 0, tz: 0, dist: 40, fitDist: 40 };
+const VDIR = new THREE.Vector3(0, 1, .52).normalize();
+function frame(x0, x1, z0, z1) {
+  view.tx = (x0 + x1) / 2; view.tz = (z0 + z1) / 2 + .6;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = (x1 - x0) / 2 / (t * camera.aspect), h = (z1 - z0) / 2 * VDIR.y / t;
+  view.fitDist = view.dist = Math.max(w, h) * 1.06 + 4; }
+function placeCam() { camera.position.set(view.tx, 0, view.tz).addScaledVector(VDIR, view.dist); camera.lookAt(view.tx, 0, view.tz); }
+let frameBox = [-13, 13, -9, 9];
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); frame(...frameBox); }
+addEventListener('resize', resize);
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -2.6), hit = new THREE.Vector3();
+let drag = null, hover = null, pan = null;
+const LIFT = 2.6;
+function setMouse(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); }
+function toolAt() { const meshes = []; for (const t of TOOLS) if (t.group.visible && !t.busy) t.group.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const h = ray.intersectObjects(meshes, false)[0]; return h ? h.object.userData.tool : null; }
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  if (e.button === 2) { pan = { x: e.clientX, y: e.clientY, tx: view.tx, tz: view.tz }; return; }
+  if (!G.on || e.button !== 0) return; setMouse(e);
+  const t = toolAt(); if (!t || !canGrab(t)) return;
+  drag = { t, from: { x: t.group.position.x, y: t.group.position.y, z: t.group.position.z, onMat: !t.placed }, wasPlaced: t.placed };
+  if (t.placed) { t.placed = false; }
+  t.group.rotation.y = 0; SFX.clink(); cv.setPointerCapture(e.pointerId); moveDrag(); $('tip').hidden = true;
+});
+cv.addEventListener('pointermove', e => {
+  if (pan) { const k = view.dist / 900; view.tx = pan.tx - (e.clientX - pan.x) * k; view.tz = pan.tz - (e.clientY - pan.y) * k; return; }
+  setMouse(e); if (drag) { moveDrag(); return; }
+  const t = G.on ? toolAt() : null; setHover(t && canGrab(t) ? t : null);
+  let show = null;
+  if (tipsOn()) { if (t && (G.mode !== 'ctl')) show = t; else if (ray.ray.intersectPlane(floorPlane, hit)) { const c = cutAt(hit.x, hit.z, .05); if (c && !c.tool.placed && c.tool.group.visible) show = { slot: c.tool }; } }
+  tipAt(show, e);
+});
+cv.addEventListener('pointerup', e => { if (pan) { pan = null; return; } if (!drag) return; const d = drag; drag = null; GLOW.visible = GLOWC.visible = false; $('tip').hidden = true; drop(d); });
+cv.addEventListener('wheel', e => { e.preventDefault(); view.dist = Math.min(view.fitDist * 1.3, Math.max(8, view.dist * (e.deltaY > 0 ? 1.1 : .9))); }, { passive: false });
+addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('end').hidden || G.on) showMenu(); } });
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const tipsOn = () => G.on && (G.diff === 'training' || (G.diff === 'normal' && G.mode !== 'nut'));
+const USE = { hacksaw: 'ตัดเหล็ก ตัดน็อตเสีย ตัดท่อ ฟันเลื่อยหันไปทางหน้า ตัดตอนดันออก', hammer: 'ตอกเหล็กส่ง เหล็กนำศูนย์ ห้ามตีชิ้นส่วนเครื่องบินตรง ๆ', mallet: 'เคาะชิ้นงานให้เข้าที่โดยไม่ให้เป็นรอย', tape: 'วัดระยะยาว ปลายตะขอขยับได้ให้วัดทั้งดันและดึงได้แม่น', punch2: 'ตอกปิ๊นหรือสลักออกจากรู เลือกให้เล็กกว่ารูเล็กน้อย', punch3: 'ตอกปิ๊นหรือสลักออกจากรู เลือกให้เล็กกว่ารูเล็กน้อย', punch4: 'ตอกปิ๊นหรือสลักออกจากรู เลือกให้เล็กกว่ารูเล็กน้อย', punch5: 'ตอกปิ๊นหรือสลักออกจากรู เลือกให้เล็กกว่ารูเล็กน้อย', cpunch: 'ตอกนำศูนย์ก่อนเจาะ ดอกสว่านจะไม่ลื่น', file_flat: 'ลบคม แต่งผิวโลหะ ดันไปข้างหน้าเท่านั้น', file_round: 'แต่งรูให้กลม ลบคมในรู', scriber: 'ขีดเส้นบนโลหะก่อนตัดหรือเจาะ', rule: 'วัดระยะสั้นให้แม่น อ่านได้ทีละ 1/16 นิ้ว', mirror: 'ส่องดูซอกที่ตามองไม่ถึง ใช้คู่กับไฟฉาย', magpick: 'ดูดน็อตหรือแหวนที่หล่นในซอก กัน FOD', flexpick: 'คีบของที่หล่นในซอก ใช้กับของที่แม่เหล็กดูดไม่ได้', extractor: 'เกี่ยวปิ๊นล็อกออกจากรูสลัก', torch: 'ส่องที่มืดตอนตรวจ ทุกงานตรวจต้องมี', wrench: 'ปลายหนึ่งปากตาย อีกปลายเป็นแหวน 12 เหลี่ยม เบอร์เดียวกันทั้งสองข้าง', sd: 'ขันคลายสกรู เลือกปากให้พอดีร่อง ไม่งั้นหัวสกรูเยิน', pl_comb: 'จับ บีบ ดัด และตัดลวดเส้นเล็ก', pl_side: 'ตัดลวด ตัดปลายลวดล็อก ตัดสายรัด', pl_round: 'ดัดลวดเป็นห่วง จับชิ้นเล็กในที่แคบ', pl_twist: 'หนีบลวดล็อกแล้วดึงปุ่ม คีมจะหมุนบิดลวดให้เอง', adj: 'ปรับปากได้หลายขนาด ใช้เมื่อไม่มีประแจเบอร์พอดี', sock14: 'ลูกบ๊อกเล็ก ใช้กับด้ามฟรี 1/4" งานน็อตเล็กในที่แคบ', sock38: 'ลูกบ๊อกมาตรฐาน ใช้กับด้ามฟรี 3/8" ขันคลายน็อตหัวหกเหลี่ยม', deep38: 'ลูกบ๊อกยาว สำหรับน็อตที่มีสลักเกลียวยื่นยาว', ratchet14: 'ด้ามขันแบบมีเฟือง ขันได้โดยไม่ต้องถอดลูกบ๊อก', ratchet38: 'ด้ามขันแบบมีเฟือง ขันได้โดยไม่ต้องถอดลูกบ๊อก', ext3: 'ต่อระหว่างด้ามกับลูกบ๊อก ให้เอื้อมถึงน็อตลึก', ext6: 'ต่อระหว่างด้ามกับลูกบ๊อก ให้เอื้อมถึงน็อตลึก', ext10: 'ต่อระหว่างด้ามกับลูกบ๊อก ให้เอื้อมถึงน็อตลึก', uj: 'ข้อต่อพับมุมได้ ขันน็อตที่อยู่เอียงหรือมีของบัง' };
+let lastE = null;
+function tipAt(show, e) { const tip = $('tip'); if (e) lastE = e; e = e || lastE;
+  if (!show || !e) { tip.hidden = true; return; }
+  const t = show.slot || show; tip.hidden = false;
+  tip.innerHTML = (show.slot ? 'ช่องของ: ' : '') + t.name + `<small>${USE[t.kind] || ''}</small>`;
+  tip.style.left = Math.min(innerWidth - 340, e.clientX + 16) + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+function snapRange() { return G.mode !== 'put' ? 0 : G.diff === 'training' ? 3 : G.diff === 'normal' ? 2 : .7; }
+function moveDrag() { if (!ray.ray.intersectPlane(plane, hit)) return; const t = drag.t, g = t.group;
+  drag.snap = false;
+  const R = snapRange(); if (R) { const dx = Math.abs(hit.x - t.home.x) - t.fp.w / 2, dz = Math.abs(hit.z - t.home.z) - t.fp.h / 2;
+    if (Math.max(dx, dz) < R) { drag.snap = true; g.position.set(t.home.x, .45, t.home.z); glowSlot(t, true); if (tipsOn()) tipAt(t); return; } }
+  glowSlot(t, G.mode === 'put' && G.diff === 'training'); g.position.set(hit.x, LIFT, hit.z); if (tipsOn() && G.mode !== 'nut') tipAt(t); }
+// yellow glow over a slot: always while it is the snap target, and in Training also as a guide while carrying
+const GLOW = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .35, depthWrite: false }));
+GLOW.rotation.x = -Math.PI / 2; GLOW.visible = false; scene.add(GLOW);
+const GLOWC = new THREE.Mesh(new THREE.CircleGeometry(.5, 40), GLOW.material); GLOWC.rotation.x = -Math.PI / 2; GLOWC.visible = false; scene.add(GLOWC);
+function glowSlot(t, on) { GLOW.visible = GLOWC.visible = false; if (!on || !t) return; const m = t.fp.circ ? GLOWC : GLOW; m.visible = true; m.position.set(t.home.x, .02, t.home.z); m.scale.set(t.fp.w + .35, t.fp.h + .35, 1); }
+function setHover(t) {
+  if (hover === t) return; const em = (tt, v) => tt && tt.group.traverse(o => { if (o.isMesh && o.material.emissive) { if (!o.userData.m0) { o.userData.m0 = o.material; o.material = o.material.clone(); } o.material.emissive.setHex(v); } });
+  em(hover, 0); hover = t; em(hover, 0x3a2a00); cv.style.cursor = t ? 'grab' : 'default'; }
+
+// ============================================================= tweens
+const tweens = [];
+function tween(dur, fn, done) { tweens.push({ t: 0, dur, fn, done }); }
+function flyTo(t, x, y, z, dur = .28, done) { const g = t.group, a = g.position.clone(), b = new THREE.Vector3(x, y, z); t.busy = true;
+  tween(dur, k => { const e = k * k * (3 - 2 * k); g.position.lerpVectors(a, b, e); g.position.y += Math.sin(k * Math.PI) * 1.2; }, () => { t.busy = false; done && done(); }); }
+function homeTool(t, snd = true, done) { t.group.rotation.set(0, 0, 0); flyTo(t, t.home.x, -t.sink, t.home.z, .3, () => { t.placed = true; if (snd) SFX.place(); done && done(); }); }
+function flash(t, sec = 1.4) { let n = 0; const id = setInterval(() => { t.group.traverse(o => { if (o.isMesh && o.material.emissive) { if (!o.userData.m0) { o.userData.m0 = o.material; o.material = o.material.clone(); } o.material.emissive.setHex(n % 2 ? 0 : 0x226622); } }); if (++n > sec * 6) { clearInterval(id); setHover(null); } }, 160); }
+
+// ============================================================= game state + crew bubble
+const G = { on: false, mode: '', diff: 'training', drawer: 1 };
+const BEST = (() => { try { return JSON.parse(localStorage.getItem('aeroToolDrawer') || '{}'); } catch (_) { return {}; } })();
+function saveBest() { try { localStorage.setItem('aeroToolDrawer', JSON.stringify(BEST)); } catch (_) {} }
+let bubT = 0;
+// Jay, the tool runner: drawn in code as a placeholder until his real character art arrives
+function boonSVG(pose) {
+  const eyes = { idle: '<path d="M70 92q9-5 18 0M104 92q9-5 18 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M72 95h14M106 95h14" stroke="#111" stroke-width="3"/>',
+    happy: '<path d="M70 96q9-11 18 0M104 96q9-11 18 0" stroke="#111" stroke-width="4.5" fill="none" stroke-linecap="round"/>',
+    shock: '<circle cx="79" cy="93" r="9" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="113" cy="93" r="9" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="80" cy="94" r="3.5" fill="#111"/><circle cx="112" cy="94" r="3.5" fill="#111"/>',
+    sleep: '<path d="M70 95q9 6 18 0M104 95q9 6 18 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>' }[pose];
+  const mouth = { idle: '<path d="M86 120q10 6 20 0" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    happy: '<path d="M80 115q16 22 32 0z" fill="#7a1d1d" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/><path d="M86 125q10 6 20 0" fill="#e86a6a"/>',
+    shock: '<ellipse cx="96" cy="123" rx="9" ry="11" fill="#7a1d1d" stroke="#111" stroke-width="3.5"/>',
+    sleep: '<ellipse cx="96" cy="121" rx="6" ry="4" fill="#7a1d1d" stroke="#111" stroke-width="3"/><circle cx="108" cy="126" r="5" fill="#bfe6ff" stroke="#111" stroke-width="2"/>' }[pose];
+  const armL = pose === 'happy' ? '<path d="M44 170q-26-30-18-62" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M44 170q-26-30-18-62" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="26" cy="104" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>'
+    : '<path d="M46 168q-16 30-6 58" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M46 168q-16 30-6 58" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="40" cy="230" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>';
+  const armR = pose === 'shock' ? '<path d="M146 168q26-20 28-56" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M146 168q26-20 28-56" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="174" cy="108" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>'
+    : '<path d="M146 168q16 30 6 58" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M146 168q16 30 6 58" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="152" cy="230" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>';
+  const zzz = pose === 'sleep' ? '<text x="140" y="60" font-family="Arial" font-weight="900" font-size="26" fill="#fff" stroke="#111" stroke-width="2">Z</text><text x="162" y="38" font-family="Arial" font-weight="900" font-size="18" fill="#fff" stroke="#111" stroke-width="1.5">z</text>' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 330">
+  <ellipse cx="96" cy="322" rx="62" ry="7" fill="rgba(0,0,0,.35)"/>
+  <path d="M64 262v52h28v-50M100 264v50h28v-52" fill="#1d3354" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 312h38v-4q-4-8-38-4zM98 312h38v-4q-4-8-38-4z" fill="#3b2a1e" stroke="#111" stroke-width="4"/>
+  ${armL}${armR}
+  <path d="M40 186q0-48 56-48t56 48v70q0 16-56 16t-56-16z" fill="#24406b" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M96 140v126" stroke="#111" stroke-width="3" stroke-dasharray="6 5"/>
+  <rect x="104" y="160" width="40" height="11" rx="2" fill="#f07c1e" stroke="#111" stroke-width="3"/><text x="124" y="169" font-family="Arial" font-weight="900" font-size="8" text-anchor="middle" fill="#111">BOONSONG</text>
+  <circle cx="54" cy="176" r="9" fill="#ffd23f" stroke="#111" stroke-width="3"/>
+  <path d="M42 240h108" stroke="#5a3a20" stroke-width="12"/><rect x="104" y="232" width="34" height="30" rx="5" fill="#8a5a32" stroke="#111" stroke-width="4"/>
+  <path d="M112 232v-14M120 232v-18M130 232v-12" stroke="#b9bfc6" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="96" cy="100" rx="44" ry="42" fill="#d79a6a" stroke="#111" stroke-width="5.5"/>
+  <circle cx="54" cy="104" r="9" fill="#d79a6a" stroke="#111" stroke-width="4"/><circle cx="138" cy="104" r="9" fill="#d79a6a" stroke="#111" stroke-width="4"/>
+  <path d="M54 82q0-34 42-34t42 34q-20-12-42-12t-42 12z" fill="#c4161c" stroke="#111" stroke-width="5" stroke-linejoin="round"/><path d="M136 78l18 6-14 8" fill="#c4161c" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="72" cy="112" rx="8" ry="5" fill="#e98a7a" opacity=".7"/><ellipse cx="120" cy="112" rx="8" ry="5" fill="#e98a7a" opacity=".7"/>
+  <path d="M93 100q3 9-4 11" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${eyes}${mouth}${zzz}
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+const POSE = { front: 'idle', stairs: 'idle', jump: 'happy', shock: 'shock', sleep: 'sleep' };
+let idleT = 0;
+const OFF = ['เมื่อวานพี่ฝันว่าได้ขับจัมโบ้เจ็ท ตื่นมานอนอยู่บนยางอะไหล่', 'น้องว่าข้าวมันไก่หน้าสนามบิน กับร้านข้างโรงซ่อม ร้านไหนอร่อยกว่า', 'แมวโรงซ่อมชอบไปนอนในฝาครอบเครื่อง พี่ว่ามันเลียนแบบพี่', 'ใครเอาปาท่องโก๋พี่ไปจากตู้เย็น... ไม่ใช่น้องใช่ไหม', 'มอไซค์ลุงเสียงดังกว่าเครื่องบินอีก น้องว่าจริงไหม', 'วันนี้ร้อนเนอะ พี่ขอยืนหน้าพัดลมแป๊บนึง', 'พี่จะลดน้ำหนัก... เริ่มพรุ่งนี้', 'น้องเคยเห็นนักบินกินส้มตำไหม พี่เห็นมาแล้ว เผ็ดจนต้องขอหยุดบิน', 'ถ้าพี่ถูกรางวัลที่หนึ่ง พี่จะซื้อเตียงมาตั้งในโรงซ่อม', 'เพลงในวิทยุโรงซ่อมนี่เปิดซ้ำมาสามปีแล้วนะ'];
+function brag() { const n = TOOLS.length, mine = Math.min(n, Math.floor(G.t / 2.4)), done = TOOLS.filter(t => t.placed).length;
+  return pick([`ลิ้นชักนี้พี่เก็บ ${G.boonT} วินาทีเองนะ จะบอกให้`, `ถ้าเป็นพี่ ป่านนี้เก็บไป ${mine} ชิ้นแล้ว น้องได้ ${done}`, 'สมัยพี่เป็นเด็กฝึกงาน พี่หลับตาเก็บยังเร็วกว่านี้', 'มือพี่ไวเหมือนลิงเลยนะ ถึงตัวจะใหญ่เหมือนหมีก็เถอะ', 'เร็วอีก ๆ ลุงมาเห็นจะว่าพี่สอนไม่ดี']); }
+function chatter(dt) {
+  if (!G.on || G.diff !== 'training' || drag) return;
+  if ((G.chatT -= dt) > 0 || bubT > 0) return;
+  G.chatT = rnd(9, 15);
+  const b = G.mode === 'put' && Math.random() < .45;
+  say(b ? brag() : pick(OFF), b ? 'happy' : pick(['idle', 'happy']), 4.5);
+}
+function say(text, pose = 'front', sec = 4) { const b = $('bub'); b.hidden = false; b.querySelector('img').src = boonSVG(POSE[pose] || pose);
+  b.querySelector('div').innerHTML = '<b class="n">พี่เจ · คนส่งเครื่องมือ</b>' + text; bubT = sec; idleT = 0; }
+const DRAWERS = {}; let curDrawer = 1;
+function setDrawer(n) { curDrawer = n; for (const k in DRAWERS) for (const t of DRAWERS[k].tools) t.group.visible = +k === n;
+  TOOLS.length = 0; TOOLS.push(...DRAWERS[n].tools); CUTS.length = 0; CUTS.push(...DRAWERS[n].cuts); }
+function hud() {
+  const h = [], s = G;
+  h.push(`<span>${{ nut: 'ตาไวจับคู่น็อต', put: 'เก็บเข้าลิ้นชัก', ctl: 'ตรวจเครื่องมือหาย' }[s.mode]} · ${s.diff}</span>`);
+  h.push(`<span>คะแนน <b>${s.score}</b></span>`);
+  if (s.mode === 'nut') { h.push(`<span>คอมโบ <b>x${s.combo}</b></span>`); if (s.limit) h.push(`<span>เวลา <b>${Math.max(0, Math.ceil(s.limit - s.t))}</b> s</span>`); else h.push(`<span>น็อต <b>${s.n}/${s.total}</b></span>`);
+    if (s.lives != null) h.push(`<span>${'❤️'.repeat(Math.max(0, s.lives))}${'🖤'.repeat(Math.max(0, 3 - s.lives))}</span>`); }
+  if (s.mode === 'put') { h.push(`<span>เก็บแล้ว <b>${TOOLS.filter(t => t.placed).length}/${TOOLS.length}</b></span><span>เวลา <b>${Math.floor(s.t)}</b> s</span>`); if (s.diff === 'training') h.push(`<span>สถิติพี่เจ (เขาว่า) <b>${s.boonT}</b> s</span>`); }
+  if (s.mode === 'ctl') h.push(`<span>ข้อ <b>${s.n}/${s.total}</b></span>`);
+  $('hud').innerHTML = h.join(''); }
+const canGrab = t => G.mode === 'put' || (G.mode === 'nut' && G.bolt && t.placed && nutPool().includes(t.kind));
+
+function resetDrawer(showLabels) {
+  for (const t of TOOLS) { t.group.visible = true; t.group.rotation.set(0, 0, 0); t.group.position.set(t.home.x, -t.sink, t.home.z); t.placed = true; t.busy = false;
+    t.build.lab && (t.build.lab.visible = showLabels); }
+  drawFoam(G.diff !== 'expert');
+}
+function start(mode) {
+  Object.assign(G, { chatT: 12, on: true, mode, t: 0, score: 0, combo: 1, bestCombo: 0, n: 0, ok: 0, bad: 0, round: 0, big: 0, small: 0, wrongKind: 0, lives: null, limit: 0 });
+  $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false; $('ask').hidden = true; $('opts').hidden = true;
+  if (BOLT) { STATION.remove(BOLT); BOLT = null; } G.bolt = null;
+  const tags = G.diff === 'training';
+  setDrawer(mode === 'nut' ? 1 : G.drawer); resetDrawer(tags);
+  if (mode === 'nut') { frameBox = [-13, 21, -9, 9]; STATION.visible = true;
+    G.total = tags ? 12 : 0; G.limit = tags ? 0 : (G.diff === 'expert' ? 60 : 90); G.lives = tags ? null : 3;
+    say(tags ? 'พี่ชี้น็อตตัวไหน ส่งลูกบ๊อกที่พอดีมาให้พี่หน่อย ไม่ต้องรีบ ดูขอบน็อตเทียบปากลูกบ๊อก' : G.diff === 'expert' ? 'โหมดช่างเก๋า ไม่มีป้าย มีไดรฟ์ 1/4" ปนมาด้วย ห่างกันแค่ 1/32" นะน้อง' : 'คนส่งเครื่องมือเก่ง ๆ ดูด้วยตาก็รู้ว่าเบอร์อะไร ส่งใหญ่ไปน็อตหัวกลมนะ! 90 วินาที... เดี๋ยวพี่ขอนั่งพักตรงนี้', 'front', 6);
+    setTimeout(() => G.on && G.mode === 'nut' && nextBolt(), 900); }
+  else if (mode === 'put') { const hw = Math.max(13, matHalfW() + .5); frameBox = [-hw, hw, -9, 10.5 + matDepth()]; STATION.visible = false; scatter(); G.boonT = Math.round(TOOLS.length * 2.4 + 8);
+    say(tags ? 'พี่เทเครื่องมือกองไว้บนโต๊ะ... ช่วยเก็บเข้าลิ้นชักที เอาเมาส์ชี้จะเห็นชื่อ ลากไปใกล้ช่องมันจะดูดเข้าเอง ช่องที่ถูกจะเรืองแสง' : 'เก็บให้ครบทุกชิ้น หลุมแดงต้องไม่เหลือ ใส่ผิดช่องหักคะแนนนะ', 'stairs', 6); }
+  else { frameBox = [-13, 13, -9, 9.4]; STATION.visible = false; G.total = 10; drawFoam(tags); ctlNext();
+    say('เลิกงานต้องนับเครื่องมือให้ครบก่อนปล่อยเครื่อง พี่เผลองีบ... ของหายไปชิ้นนึง ดูหลุมแดงสิ อะไรหาย?', 'front', 5); }
+  resize(); hud();
+}
+function showMenu() { G.on = false; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; $('ask').hidden = true; $('opts').hidden = true; $('bub').hidden = true;
+  if (BOLT) { STATION.remove(BOLT); BOLT = null; } frameBox = [-13, 21, -9, 9]; STATION.visible = true; setDrawer(G.drawer); resetDrawer(true); resize();
+  $('best').textContent = Object.keys(BEST).length ? 'สถิติดีที่สุด: ' + Object.entries(BEST).map(([k, v]) => `${k} ${v}`).join(' · ') : ''; }
+
+// ---------------------------------------------------------------- mode: put away
+function matDepth() { return curDrawer === 1 ? 8 : 12.5; }
+function matHalfW() { return curDrawer === 1 ? 12.4 : 15.5; }
+function scatter() {   // lay everything on the bench mat in loose rows (first-fit shelves), long tools crosswise
+  const W = matHalfW() * 2, items = TOOLS.map(t => { const turn = t.fp.h > t.fp.w * 1.5 && t.fp.h > 4 ? Math.PI / 2 : 0;
+    return { t, turn, w: (turn ? t.fp.h : t.fp.w) + .35, h: (turn ? t.fp.w : t.fp.h) + .35 }; }).sort((a, b) => b.w - a.w);
+  const rows = [];
+  for (const it of items) { let r = rows.find(r => r.used + it.w <= W); if (!r) rows.push(r = { used: 0, h: 0, its: [] }); r.its.push(it); r.used += it.w; r.h = Math.max(r.h, it.h); }
+  shuffle(rows); const total = rows.reduce((a, r) => a + r.h, 0), gapZ = Math.max(0, (matDepth() - total) / (rows.length + 1));
+  let z = 10 + gapZ;
+  for (const r of rows) { shuffle(r.its); const gapX = (W - r.used) / (r.its.length + 1); let x = -matHalfW() + gapX;
+    for (const it of r.its) { const t = it.t, cx = x + it.w / 2 + rnd(-gapX, gapX) * .3, cz = z + r.h / 2 + rnd(-(r.h - it.h) / 2, (r.h - it.h) / 2);
+      t.placed = false; t.matRot = it.turn + rnd(-.06, .06); t.group.position.set(cx, 0, cz); t.group.rotation.y = t.matRot; t.matPos = { x: cx, z: cz }; x += it.w + gapX; }
+    z += r.h + gapZ; }
+}
+function cutAt(x, z, tol = .55) { let best = null, bd = 1e9; for (const c of CUTS) { const dx = Math.abs(x - c.x) - c.fp.w / 2, dz = Math.abs(z - c.z) - c.fp.h / 2, d = Math.max(dx, dz);
+  if (d < tol && d < bd) { bd = d; best = c; } } return best; }
+function drop(d) {
+  const t = d.t, p = t.group.position;
+  if (G.mode === 'nut') return nutDrop(t, d);
+  const c = d.snap ? CUTS.find(x => x.tool === t) : cutAt(p.x, p.z);
+  if (c && c.tool === t) { G.score += 50; G.ok++; homeTool(t, true, () => { hud(); if (G.on && G.mode === 'put' && TOOLS.every(x => x.placed)) setTimeout(finish, 300); }); return; }
+  if (c) {
+    const o = c.tool, sameFam = o.fam === t.fam && t.F != null && o.F != null;
+    let msg;
+    if (c.tool.placed) msg = 'ช่องนี้มีของอยู่แล้ว';
+    else if (sameFam && t.F > o.F) { msg = `ใหญ่ไป ใส่ไม่ลง · ช่องนี้เบอร์ ${FR(o.F)}`; G.big++; }
+    else if (sameFam) { msg = `เล็กไป หลวมโคลง · ช่องนี้เบอร์ ${FR(o.F)}`; G.small++; }
+    else { msg = 'รูปทรงไม่ใช่ ดูหลุมดี ๆ'; G.wrongKind++; }
+    G.bad++; G.score = Math.max(0, G.score - (G.diff === 'expert' ? 20 : 5)); SFX.bad(); say(msg + `<br>ในมือคือ <b>${t.name}</b>`, 'shock', 3);
+    const back = t.matPos || d.from; if (t.matPos) t.group.rotation.y = t.matRot || 0; flyTo(t, back.x, 0, back.z); hud(); return; }
+  // set down on the bench mat
+  if (p.z > FOAM.z1 + 1.2) { t.matPos = { x: p.x, z: p.z }; t.matRot = 0; flyTo(t, p.x, 0, p.z, .15); SFX.place(); return; }
+  const back = t.matPos || d.from; if (t.matPos) t.group.rotation.y = t.matRot || 0; flyTo(t, back.x, 0, back.z);
+}
+
+// ---------------------------------------------------------------- mode: nut match (the eye-for-size game)
+const nutPool = () => G.diff === 'expert' ? ['sock38', 'sock14'] : ['sock38'];
+function nutSizes() { const s = STD38.slice(); if (G.diff === 'expert') for (const f of STD14) if (!s.includes(f)) s.push(f); return s.sort((a, b) => a - b); }
+function nextBolt() {
+  if (!G.on) return;
+  if (BOLT) { STATION.remove(BOLT); BOLT = null; }
+  const sizes = nutSizes(); let F;
+  if (G.ok < 3) F = pick(sizes.filter((_, i) => i % 3 === 1));                       // warm-up: sizes far apart
+  else if (G.last != null && Math.random() < .55) { const i = sizes.indexOf(G.last); F = sizes[Math.max(0, Math.min(sizes.length - 1, i + pick([-1, 1, -2, 2])))]; }   // neighbour: the hard part
+  else F = pick(sizes);
+  if (F === G.last) F = sizes[(sizes.indexOf(F) + 1) % sizes.length];
+  G.bolt = { F, t0: G.t }; G.last = F;
+  BOLT = buildBolt(F); BOLT.position.set(0, 1.2, 0); STATION.add(BOLT);
+  BOLT.scale.setScalar(.01); tween(.25, k => BOLT && BOLT.scale.setScalar(.01 + k * .99));
+  const a = $('ask'); a.hidden = false; a.textContent = G.diff === 'training' ? `น็อตตัวนี้ ${FR(F)} · หยิบลูกบ๊อกมาสวม` : 'น็อตตัวนี้เบอร์อะไร? หยิบลูกบ๊อกมาสวม';
+  hud();
+}
+function nutDrop(t, d) {
+  const p = t.group.position, bw = new THREE.Vector3(); BOLT ? BOLT.getWorldPosition(bw) : bw.set(1e9, 0, 0);
+  if (!G.bolt || Math.hypot(p.x - bw.x, p.z - bw.z) > 1.6) { homeTool(t, true); return; }
+  const F = G.bolt.F, top = bw.y + BOLT.userData.top;
+  if (Math.abs(t.F - F) < 1e-6) {   // fits: socket goes over the head, ratchet clicks
+    G.ok++; G.combo = Math.min(8, G.combo + (G.ok > 1 ? 1 : 0)); G.bestCombo = Math.max(G.bestCombo, G.combo);
+    const fast = Math.max(0, 6 - (G.t - G.bolt.t0)) * 10, pts = Math.round(100 * (1 + (G.combo - 1) * .25) + fast); G.score += pts;
+    const g = t.group; t.busy = true; g.rotation.set(Math.PI, 0, 0);   // opening down
+    flyTo(t, bw.x, top + t.L * .55 - Math.min(t.L * .55, F * .62 + .1), bw.z, .2, () => {
+      t.busy = true; SFX.ratchet(9); SFX.ok(); const r0 = g.rotation.y;
+      tween(.55, k => { g.rotation.y = r0 + k * Math.PI * 1.5; if (BOLT) BOLT.children[1].rotation.y = Math.PI / 6 + k * Math.PI * 1.5; }, () => {
+        g.rotation.set(0, 0, 0); homeTool(t, false); nextBolt(); });
+    });
+    G.bolt = null; $('ask').hidden = true;
+    if (G.combo >= 3 && G.combo % 2 === 1) say(pick(['ตาไวมาก!', 'แบบนี้แหละช่างของจริง', `คอมโบ x${G.combo}!`, 'สวย ไม่ต้องลองเลย']), 'jump', 1.8);
+    if (G.total && G.ok >= G.total) setTimeout(() => G.on && finish(), 900);
+  } else {
+    G.bad++; G.combo = 1; const big = t.F > F;
+    if (big) { G.big++; SFX.rattle(); say(`หลวม! ลูกบ๊อก ${FR(t.F)} ใหญ่ไป บิดไปหัวน็อตกลมแน่`, 'shock', 2.6); }
+    else { G.small++; SFX.bad(); say(`ใส่ไม่ลง ${FR(t.F)} เล็กไป`, 'shock', 2.2); }
+    // show the socket trying the bolt, then go home
+    t.busy = true; t.group.rotation.set(Math.PI, 0, 0);
+    flyTo(t, bw.x + (big ? .05 : 0), top + t.L + (big ? -.15 : .05), bw.z, .18, () => {
+      const g = t.group, x0 = g.position.x; t.busy = true;
+      tween(.4, k => { g.position.x = x0 + Math.sin(k * 30) * (big ? .08 : .03) * (1 - k); }, () => { g.rotation.set(0, 0, 0); homeTool(t); });
+    });
+    if (G.diff !== 'expert') { const right = TOOLS.find(x => nutPool().includes(x.kind) && Math.abs(x.F - F) < 1e-6); right && flash(right); }
+    if (G.lives != null && --G.lives <= 0) { G.bolt = null; setTimeout(() => G.on && finish(), 700); }
+  }
+  hud();
+}
+
+// ---------------------------------------------------------------- mode: tool control (what is missing?)
+function ctlNext() {
+  for (const t of TOOLS) { t.group.visible = true; t.group.position.set(t.home.x, -t.sink, t.home.z); t.placed = true; }
+  if (G.n >= G.total) return finish();
+  G.n++; const pool = TOOLS.filter(t => t.short && (G.diff === 'expert' || t.kind !== 'sock14' || G.n > 4));
+  let miss = pick(pool); if (miss === G.lastMiss) miss = pick(pool); G.lastMiss = miss;
+  miss.group.visible = false; miss.placed = false; G.miss = miss; G.q0 = G.t;
+  const fam = TOOLS.filter(t => t.fam === miss.fam && t.short), i = fam.indexOf(miss), opts = new Set([miss]);
+  for (const k of shuffle([-1, 1, -2, 2, 3, -3])) { if (opts.size >= 4) break; const f = fam[i + k]; if (f) opts.add(f); }
+  for (const t of shuffle(pool.slice())) { if (opts.size >= 4) break; opts.add(t); }
+  const box = $('opts'); box.hidden = false; box.innerHTML = '';
+  for (const t of shuffle([...opts])) { const b = document.createElement('button'); b.textContent = t.short; b.onclick = () => ctlAnswer(t, b); box.appendChild(b); }
+  const famName = { sock14: 'ลูกบ๊อก ไดรฟ์ 1/4" หายไป 1 ลูก', sock38: 'ลูกบ๊อก ไดรฟ์ 3/8" หายไป 1 ลูก', deep38: 'ลูกบ๊อกยาว 3/8" หายไป 1 ลูก', wrench: 'ประแจแหวนข้างปากตายหายไป 1 อัน', sd: 'ไขควงหายไป 1 อัน', misc: 'เครื่องมือหายไป 1 ชิ้น', punch: 'เหล็กส่งหายไป 1 อัน', file: 'ตะไบหายไป 1 อัน' }[miss.fam] || 'เครื่องมือหายไป 1 ชิ้น';
+  const a = $('ask'); a.hidden = false; a.textContent = famName + ' · อะไรหาย?';
+  hud();
+}
+function ctlAnswer(pickT, btn) {
+  if (!G.miss || G.miss.answered) return; const m = G.miss; m.answered = true;
+  const ok = pickT === m, dt = G.t - G.q0;
+  if (ok) { G.ok++; G.score += 100 + Math.max(0, Math.round((8 - dt) * 8)); SFX.ok(); btn.style.background = '#2f7d3f'; say(pick(['เจอแล้ว! อยู่ในฝาครอบเครื่องโน่น', 'ครบ! ปล่อยเครื่องได้', 'ตาดีมาก', 'อ้าว พี่ทับไว้ใต้ก้นนี่เอง']), 'jump', 1.6); }
+  else { G.bad++; SFX.bad(); btn.style.background = '#8a1f1f'; say(`ไม่ใช่ ที่หายคือ <b>${m.name}</b>`, 'shock', 2.6); }
+  m.group.visible = true; m.group.position.set(m.home.x, 3, m.home.z); homeTool(m);
+  setTimeout(() => { m.answered = false; G.on && ctlNext(); }, ok ? 900 : 1800); hud();
+}
+
+// ---------------------------------------------------------------- results (same four categories as the main game)
+function finish() {
+  if (!G.on) return; G.on = false; $('ask').hidden = true; $('opts').hidden = true;
+  const tries = G.ok + G.bad, acc = tries ? Math.round(G.ok / tries * 100) : 0;
+  let qual, safety, done;
+  if (G.mode === 'nut') { qual = Math.max(0, 100 - G.small * 10 - G.big * 10); safety = Math.max(0, 100 - G.big * 25); done = G.total ? Math.round(G.ok / G.total * 100) : Math.min(100, G.ok * 6); }
+  else if (G.mode === 'put') { qual = Math.max(0, 100 - G.wrongKind * 15 - (G.big + G.small) * 8); safety = 100; done = Math.round(TOOLS.filter(t => t.placed).length / TOOLS.length * 100); }
+  else { qual = acc; safety = Math.max(0, 100 - G.bad * 20); done = Math.round(G.n / G.total * 100); }
+  const total = Math.round(acc * .35 + qual * .25 + safety * .25 + done * .15);
+  try { if (parent !== window) parent.postMessage({ uag: 'mini', game: 'drawer', mode: G.mode, acc, qual, safety, done, total }, '*'); } catch (_) {}   // Uncle's Aircraft Garage records the result
+  const stars = total >= 90 ? 3 : total >= 70 ? 2 : total >= 50 ? 1 : 0;
+  const key = `${G.mode}/${G.diff}`, rec = G.score > (BEST[key] || 0); if (rec) { BEST[key] = G.score; saveBest(); }
+  const race = G.mode === 'put' && G.diff === 'training' && done === 100 ? (G.t < G.boonT ? 'win' : 'lose') : '';
+  SFX.win(); if (race === 'win') say(`${Math.floor(G.t)} วินาที!? เร็วกว่าพี่... ไม่ ๆ วันนี้พี่ปวดหลัง รอบหน้าเอาใหม่`, 'shock', 8); else if (race === 'lose') say(`เห็นไหม พี่ ${G.boonT} วินาที น้อง ${Math.floor(G.t)} ยังต้องฝึกอีกเยอะ ฮ่า ๆ`, 'happy', 8); else say(stars >= 3 ? 'เก่งกว่าพี่อีก! วันหลังส่งเครื่องมือแทนพี่เลยนะ' : stars >= 2 ? 'ดีมาก ฝึกอีกนิดก็คล่อง' : 'ไม่เป็นไร พี่ก็หยิบผิดประจำ... ตอนง่วง', stars >= 2 ? 'jump' : 'stairs', 8);
+  const bar = (n, v) => `<span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b>`;
+  const vs = race === 'win' ? ' · <b style="color:#4cc36b">ชนะพี่เจ!</b>' : race === 'lose' ? ` · แพ้พี่เจ (${G.boonT} s)` : '';
+  const extra0 = G.mode === 'nut' ? `จับคู่ถูก ${G.ok} ตัว · คอมโบสูงสุด x${G.bestCombo} · ใหญ่ไป ${G.big} · เล็กไป ${G.small}` : G.mode === 'put' ? `เวลา ${Math.floor(G.t)} วินาที · ใส่ผิดช่อง ${G.bad} ครั้ง` : `ตอบถูก ${G.ok}/${G.total}`, extra = extra0 + vs;
+  $('endBody').innerHTML = `<h1>ผลงาน <small>${{ nut: 'ตาไวจับคู่น็อต', put: 'เก็บเครื่องมือเข้าลิ้นชัก', ctl: 'ตรวจเครื่องมือหาย' }[G.mode]} · ${G.diff}</small></h1>
+    <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+    <div style="font-size:20px">คะแนนภารกิจ <b style="color:#ffd23f">${G.score}</b>${rec ? ' · <b style="color:#4cc36b">สถิติใหม่!</b>' : ` · ดีที่สุด ${BEST[key] || 0}`}</div>
+    <div class="bars">${bar('ความแม่นยำ', acc)}${bar('คุณภาพ', qual)}${bar('ความปลอดภัย', safety)}${bar('ความครบ', done)}</div>
+    <div style="color:#9aa6b2">${extra} · คะแนนรวม 4 หมวด ${total}/100</div>
+    <div class="row"><button id="again">เล่นอีกครั้ง</button><button id="toMenu">เมนู</button></div>`;
+  $('end').hidden = false; $('again').onclick = () => start(G.mode); $('toMenu').onclick = showMenu;
+}
+
+// ============================================================= menu wiring + loop
+$('diff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.diff = b.dataset.d; for (const x of $('diff').children) x.classList.toggle('on', x === b); SFX.clink(); });
+$('drw').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.drawer = +b.dataset.w; for (const x of $('drw').children) x.classList.toggle('on', x === b); SFX.clink(); setDrawer(G.drawer); resetDrawer(true); });
+document.querySelector('.modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) start(b.dataset.m); });
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop); const dt = Math.min(.05, clock.getDelta());
+  for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); } }
+  if (G.on) { G.t += dt; if (G.mode === 'nut' && G.limit && G.t >= G.limit) { G.bolt = null; finish(); } if ((G.t * 4 | 0) !== (G.hudT | 0)) { G.hudT = G.t * 4; hud(); } }
+  if (bubT > 0 && (bubT -= dt) <= 0 && G.on) $('bub').hidden = true;
+  chatter(dt);
+  if (G.on && !drag && (idleT += dt) > 25) say(pick(['ซซซ... ห๊ะ! พี่ไม่ได้หลับนะ แค่พักสายตา', 'ง่วงจัง... ชี้ที่เครื่องมือดูสิ มีชื่อขึ้นมา', 'ซซซ...']), 'sleep', 4);
+  if (BOLT && !G.bolt) {} else if (BOLT) BOLT.rotation.y += dt * .25;
+  if (!G.on && $('end').hidden) { view.tx += Math.sin(clock.elapsedTime * .2) * .002; }
+  placeCam(); renderer.render(scene, camera);
+}
+layout(); DRAWERS[1] = { tools: TOOLS.splice(0), cuts: CUTS.splice(0), title: 'DRAWER 1 · SOCKETS', heads: [['1/4" DRIVE', -11.2, -7.75], ['3/8" DRIVE', -11.2, -4.05], ['3/8" DEEP', -11.2, -.4]] };
+layout2(); DRAWERS[2] = { tools: TOOLS.splice(0), cuts: CUTS.splice(0), title: 'DRAWER 2 · WRENCHES & PLIERS', heads: [] };
+layout3(); DRAWERS[3] = { tools: TOOLS.splice(0), cuts: CUTS.splice(0), title: 'DRAWER 3 · STRIKING & INSPECTION', heads: [] };
+setDrawer(1); buildWorld(); drawFoam(true); resize(); showMenu(); loop();
+window.__G = G; window.__T = TOOLS;
+</script>
+</body>
+</html>

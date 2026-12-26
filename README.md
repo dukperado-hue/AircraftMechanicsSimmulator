@@ -1,16 +1,17 @@
-# Aircraft Mechanics Simulator (Web)
+# Uncle's Aircraft Hangar (Web) v3.5.8
 
 **เล่นได้ที่:** https://dukperado-hue.github.io/AircraftMechanicsSimmulator/
 
-เกมจำลองงานช่างซ่อมบำรุงอากาศยานแบบ 3D บนเว็บ ไฟล์เดียว เล่นออฟไลน์ได้ (three.js ฝังในไฟล์)
+| เกม | ลิงก์ |
+|---|---|
+| 🃏 ไพ่จับหมู | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/pigcards/ |
+| 💧 อีแก่กินน้ำ | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/eegae/ |
+| 🥃 อีกแก้วน่า! | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/lastround/ |
+| 🎴 ป๊อก 8 9 | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/pokdeng/ |
+| ✈️ เกมช่างซ่อมเครื่องบิน (คอมเท่านั้น) | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/hangar/ |
 
-- Job cards: JC-001 walkaround, JC-002 cowling, JC-003 servicing, JC-004 jacking, JC-005 lights & electrical, JC-006 engine run-up, JC-007 oil & filter change
-- มินิเกม Marshalling (กลางวัน/กลางคืน)
+ไฟล์ทั้งหมดเล่นได้ในเบราว์เซอร์ ไม่ต้องติดตั้ง
 
-ควบคุม: WASD เดิน · เมาส์หันมอง · คลิก/E ใช้ หยิบ ถอด · Tab การ์ดงาน · H ตัวช่วย — ดูรายละเอียดใน [README.txt](README.txt)
+> Prototype. Job-card text paraphrases general procedures; not for real maintenance or training. Play chips only, no real money.
 
-> Prototype. Job-card text paraphrases general procedures; not for real maintenance or training.
-
-Part of [Cool Uncle Lab](https://coolunclelab.com/lab.html).
-
-Third-party: three.js r128 (MIT), Barlow Condensed and IBM Plex Sans Thai (SIL OFL 1.1).
+Part of [Cool Uncle Lab](https://coolunclelab.com/lab.html). Third-party licences: [LICENSES.txt](LICENSES.txt)

@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ป๊อก 8 9 · Uncle's Aircraft Hangar</title>
+<meta name="description" content="เพื่อนพูดอวดไพ่ จริงหรือหลอก? เบี้ยของเล่น ไม่ใช่เงินจริง"><meta property="og:type" content="website"><meta property="og:title" content="ป๊อก 8 9 · โรงซ่อมของลุง"><meta property="og:description" content="เพื่อนพูดอวดไพ่ จริงหรือหลอก? เบี้ยของเล่น ไม่ใช่เงินจริง"><meta property="og:url" content="https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/pokdeng/"><meta property="og:image" content="https://dukperado-hue.github.io/AircraftMechanicsSimmulator/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#15110d;overflow:hidden;font-family:"Leelawadee UI",system-ui,"Noto Sans Thai",sans-serif;color:#f3e9dc;user-select:none}
+canvas{display:block}
+#hand{position:fixed;left:50%;bottom:-14px;transform:translateX(-50%);display:flex;z-index:6}
+.card{width:84px;height:122px;border-radius:9px;background:linear-gradient(#fff,#f1efe7);color:#111;box-shadow:0 3px 10px #0008;position:relative;font-weight:800;flex:none}
+.card .c1{position:absolute;left:7px;top:5px;font-size:20px;line-height:1;text-align:center}.card .c1 small{display:block;font-size:18px}
+.card .big{position:absolute;left:0;right:0;top:38px;text-align:center;font-size:40px}
+.card.r{color:#c8161d}
+.card .pt{position:absolute;left:3px;top:84px;white-space:nowrap;z-index:1;font-size:11px;background:#111;color:#fff;border-radius:4px;padding:1px 4px}
+.card .pt.g{background:#1d8a3b}.card .pt.x{background:#1b4fd6}
+#hand .card{margin-left:-28px;transition:transform .12s}#hand .card:first-child{margin-left:0}
+#hand .card.ok{cursor:pointer;transform:translateY(-12px);box-shadow:0 0 0 3px #ffd23f,0 3px 8px #0007}
+#hand .card.ok:hover{transform:translateY(-32px)}#hand .card.no{filter:brightness(.55);cursor:not-allowed}
+.tag{position:fixed;left:0;top:0;background:#0b1f14dd;border:2px solid #2f6b45;border-radius:10px;padding:3px 10px;font-size:14px;line-height:1.35;pointer-events:none;z-index:3;text-align:center;white-space:nowrap}
+.tag b{color:#ffd25a}.tag.turn{border-color:#ffd23f;box-shadow:0 0 14px #ffd23f99}
+.got{display:flex;gap:2px;flex-wrap:wrap;max-width:170px;justify-content:center}.got:empty{display:none}
+.got i{font-style:normal;font-size:12px;font-weight:700;background:#fff;border-radius:3px;padding:0 3px}
+#me{left:50%;top:auto;bottom:142px;transform:translateX(-50%);z-index:7}
+.say{position:fixed;left:0;top:0;width:max-content;max-width:250px;text-wrap:balance;background:#fff;color:#111;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.5;box-shadow:0 4px 14px #0009;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}
+.say.on{opacity:1}.say.fact{background:#e8f6ff;border:2px solid #4aa3df}
+#hud{position:fixed;left:14px;bottom:14px;background:#0b1f14dd;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.55;z-index:4}#hud b{color:#ffd23f}
+#msg{position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);font-size:22px;font-weight:700;background:#0b1f14ee;border:2px solid #ffd23f;padding:8px 20px;border-radius:12px;z-index:8;white-space:nowrap;pointer-events:none}
+.ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px;z-index:30;background:linear-gradient(#0000 25%,#050f09cc 70%)}
+.box{background:#16301ff2;border:1px solid #3c6b4c;border-radius:14px;padding:16px 24px;max-width:660px;width:94vw;max-height:80vh;overflow:auto;box-shadow:0 10px 40px #000a}
+.box h1{margin:0 0 4px;font-size:27px}.box h1 small{display:block;font-size:14px;color:#9fc2aa;font-weight:400}
+.box li{color:#dfe9e2;line-height:1.6;font-size:15px}.box ul{padding-left:20px;margin:8px 0 14px}
+.btn{background:#24412f;color:#fff;border:2px solid #4b7a5c;border-radius:11px;padding:10px 18px;font-size:16px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#ffd23f}.btn.go{background:#ffd23f;color:#1a1a1a;border-color:#ffd23f;font-weight:800}.btn:disabled{opacity:.5;cursor:wait}
+table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}table.sc td{padding:5px 8px;border-bottom:1px solid #2f5a3e}table.sc tr.me{background:#2b4a24}
+.chip{display:inline-block;background:#fff;color:#111;border-radius:4px;padding:0 4px;font-size:13px;margin:1px;font-weight:700}.chip.r{color:#c8161d}
+
+#act{position:fixed;left:50%;bottom:196px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:#0b1f14ee;border:2px solid #ffd23f;border-radius:12px;padding:8px 14px;z-index:9;font-size:16px;max-width:94vw}#act b{color:#ffd25a}
+#hand .card:not(.ok):not(.no){transform:none}
+#msg{top:43%}@keyframes mix{0%,100%{translate:0}35%{translate:var(--mx) -14px}70%{translate:calc(var(--mx)*-.5) 6px}}.mix>*{animation:mix .45s ease-in-out}
+#hand:empty~#act{bottom:16px}body:has(#hand:empty) #me{bottom:86px}
+.tag.squad{font-size:12px;padding:1px 8px;opacity:.85;z-index:2}.backs i{display:grid;place-items:center;font:800 17px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}
+.backs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.backs i{width:44px;height:62px;border-radius:6px;border:3px solid #fff;background:repeating-linear-gradient(45deg,#b8202c 0 5px,#d8505a 5px 7px);cursor:pointer;transition:transform .12s}.backs i:hover{transform:translateY(-8px);box-shadow:0 0 0 3px #ffd23f}
+</style>
+<!--phone--><style>#home{position:fixed;left:12px;top:12px;z-index:40;background:#000a;color:#fff;border:1px solid #fff5;border-radius:999px;padding:7px 14px;font-size:14px;text-decoration:none}body:has(#menu[hidden]) #home{display:none}
+@media (max-width:700px) and (orientation:portrait){
+#hand{bottom:6px;width:100vw;flex-wrap:wrap;justify-content:center;gap:3px;padding:0 4px}
+#hand .card,#hand .card:first-child{margin:0;width:calc((100vw - 28px)/7);height:calc((100vw - 28px)/7*1.42);border-radius:6px}
+#hand .card.ok,#hand .card.ok:hover{transform:none}
+.card .c1{left:4px;top:3px;font-size:17px}.card .c1 small{font-size:14px}.card .big{top:auto;bottom:4px;left:auto;right:5px;font-size:23px}.card .pt{top:auto;bottom:-1px;left:0;font-size:9.5px;padding:0 3px}
+#hud{left:8px;top:8px;bottom:auto;font-size:12.5px;padding:5px 9px}#musicBtn{top:8px!important;bottom:auto!important;right:8px!important}
+#act{width:max-content;max-width:96vw;padding:8px 10px;gap:8px;font-size:15px}.backs i{width:42px;height:56px}
+.tag{font-size:11px;padding:2px 6px;border-width:1px}.tag.squad{display:none}#me{font-size:13px;padding:3px 10px;border-width:2px}
+.got{max-width:92px}.got i{font-size:10px}.say{font-size:14px;max-width:200px;padding:6px 10px}
+#msg{font-size:18px;white-space:normal;width:max-content;max-width:88vw;text-align:center}.ov{padding-bottom:12px}.box{padding:14px 16px}.box li{font-size:14px;line-height:1.5}}
+@media (max-height:480px) and (orientation:landscape){
+#hand .card{width:58px;height:84px;margin-left:-16px}.card .c1{font-size:16px}.card .c1 small{font-size:14px}.card .big{top:30px;font-size:26px}.card .pt{top:58px;font-size:9.5px}
+#hud{left:8px;top:8px;bottom:auto;font-size:12px;padding:4px 8px}#musicBtn{top:8px!important;bottom:auto!important;right:8px!important}.tag{font-size:11px;padding:2px 6px}.tag.squad{display:none}
+#act{padding:6px 10px;font-size:14px;gap:8px}.backs i{width:34px;height:46px}.say{font-size:13px;padding:5px 9px}.box{padding:10px 18px}.box li{font-size:13.5px;line-height:1.45}.ov{padding-bottom:8px}.box{max-height:94vh}}
+@media (max-width:700px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){#me,body:has(#hand:empty) #me{bottom:calc(var(--hh,0px) + 12px)}#act,#hand:empty~#act{bottom:calc(var(--hh,0px) + 50px)}}</style><!--/phone-->
+</head>
+<body>
+<div id="hud" hidden></div><div id="msg" hidden></div>
+<div id="me" class="tag" hidden></div><div id="hand"></div><div id="act" hidden></div>
+<div class="ov" id="menu"><div class="box">
+  <h1>🎴 ป๊อก 8 9 <small id="who"></small></h1>
+  <ul><li>ผลัดกันเป็นเจ้ามือเท่ากันทุกคน · ทุกคนแข่งกับเจ้ามือ</li><li>A นับ 1 · 10 J Q K นับ 0 · นับเฉพาะหลักหน่วย · แต้มน้อยจั่วเพิ่มได้ 1 ใบ</li><li>สองใบแรกได้ 8 หรือ 9 คือ <b>ป๊อก</b> เปิดไพ่ทันที · ดอกเดียวกันหรือเลขคู่ได้ <b>สองเด้ง</b></li><li>สามใบ: ตอง ×5 · เรียงดอก ×5 · เรียง ×3 · สามเหลือง (J Q K) ×3 · ดอกเดียวกัน ×3</li><li>เพื่อนชอบคุยอวดไพ่ จริงบ้างหลอกบ้าง <b>จับตาดูท่าทาง</b> แต่ละคนมีพิรุธไม่เหมือนกัน</li><li>เบี้ยเป็นของเล่นในเกม เบี้ยน้อยสุดล้างแก้ว</li></ul>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">ผู้เล่น <button class="btn" style="padding:5px 13px" data-p="3">3</button><button class="btn" style="padding:5px 13px" data-p="4">4</button><button class="btn" style="padding:5px 13px" data-p="5">5</button><button class="btn" style="padding:5px 13px" data-p="6">6</button><button class="btn" style="padding:5px 13px" data-p="7">7</button> คน</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn go" data-n="1">เริ่มเล่น</button></div>
+</div></div>
+<div class="ov" id="over" hidden><div class="box" id="overc"></div></div>
+<script>
+window.TABLE = (() => { const n = Math.max(3, Math.min(7, +new URLSearchParams(location.search).get('p') || 5)), g = n < 5 ? [] : ['tontoey', ...['ped','baitoey','fluke','fon'].sort(() => Math.random()-.5).slice(0, n-5)].sort(() => Math.random()-.5);   // แมว เพลิน จุม always play; ต้นเตย from 5 players up; the other guests are random
+  const h = g.length >> 1, ids = n === 3 ? ['maew','jum'] : ['maew', ...g.slice(0, h), 'ploen', ...g.slice(h), 'jum'], phone = matchMedia('(pointer:coarse)').matches, squad = ['aom','baitoey','tontoey','fluke','jay','kai'].filter(i => !ids.includes(i) && !(phone && (i === 'baitoey' || i === 'fluke'))); /* phones load two people less */ return { n, ids, squad };})();
+document.write(['three.min', ...TABLE.ids.concat(TABLE.squad).map(i => 'crew_'+i), 'crew3d'].map(f => '<script src="../shared/'+f+'.js?v=my3tidj0"><\/script>').join(''));
+</script>
+<script type="module">
+const THREE = window.THREE;
+const QS = new URLSearchParams(location.search), SPD = +QS.get('spd') || 1, AUTO = +QS.get('auto') || 0; if (AUTO) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 15);   // test switches: ?auto=1&spd=6
+const N = TABLE.n, ALL = Array.from({length:N}, (_,i) => i), BOTS = ALL.slice(1), PACE = Math.min(1, 5/N);   // N players, 0 = you
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const MUSIC = (() => {
+  const STY = {
+    bar:   { bpm: 96,  root: 45, scale: [0, 3, 5, 7, 10], prog: [0, 5, 3, 4], lead: 'triangle', bass: 'sine',     swing: .18, drum: 'lounge' },
+    pig:   { bpm: 132, root: 52, scale: [0, 2, 4, 7, 9],  prog: [0, 3, 4, 0], lead: 'square',   bass: 'triangle', swing: 0,   drum: 'polka' },
+    cards: { bpm: 104, root: 50, scale: [0, 2, 4, 7, 9],  prog: [0, 4, 5, 3], lead: 'triangle', bass: 'sine',     swing: .12, drum: 'soft' },
+    drink: { bpm: 112, root: 48, scale: [0, 3, 5, 7, 10], prog: [0, 3, 5, 4], lead: 'sawtooth', bass: 'triangle', swing: .2,  drum: 'lounge' },
+  };
+  let POS = 'right:10px;bottom:10px', ac, out, on = localStorage.getItem('mgMusic') !== '0', st = null, step = 0, nextT = 0, timer = null, btn, vol = .5, seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function tone(t, m, d, type, g, cut) {
+    const o = ac.createOscillator(), a = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = type; o.frequency.value = hz(m); f.type = 'lowpass'; f.frequency.value = cut || 2200;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .015); a.gain.exponentialRampToValueAtTime(.0005, t + d);
+    o.connect(f); f.connect(a); a.connect(out); o.start(t); o.stop(t + d + .05);
+  }
+  function noise(t, d, g, hp) {
+    const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), a = ac.createGain(), f = ac.createBiquadFilter();
+    s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0005, t + d);
+    s.connect(f); f.connect(a); a.connect(out); s.start(t);
+  }
+  function kick(t, g) {
+    const o = ac.createOscillator(), a = ac.createGain();
+    o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + .15);
+    a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.0005, t + .2); o.connect(a); a.connect(out); o.start(t); o.stop(t + .25);
+  }
+  let melody = [];
+  function newPhrase() { melody = []; let n = 2; for (let i = 0; i < 16; i++) { n = Math.max(0, Math.min(9, n + Math.round((rnd() - .5) * 3))); melody.push(rnd() < .62 ? n : -1); } }
+  function sched() {
+    const s = STY[st], sp = 60 / s.bpm / 2;
+    while (nextT < ac.currentTime + .25) {
+      const i = step % 16, bar = Math.floor(step / 16) % 4, ch = s.root + s.prog[bar] + (s.prog[bar] > 4 ? -12 : 0);
+      const t = nextT + (i % 2 ? s.swing * sp : 0);
+      if (step % 64 === 0) newPhrase();
+      if (s.drum === 'polka') { if (i % 4 === 0) tone(t, ch - 12, .22, s.bass, .32, 800); if (i % 4 === 2) { tone(t, ch + 4, .12, 'square', .07, 1500); tone(t, ch + 7, .12, 'square', .06, 1500); } if (i % 2 === 1) noise(t, .04, .05, 7000); }
+      else {
+        if (i === 0 || i === 6 || i === 8) tone(t, ch - 12, .4, s.bass, .3, 700);
+        if (i === 10 || i === 14) tone(t, ch - 12 + 7, .25, s.bass, .22, 700);
+        if (i % 8 === 0) kick(t, s.drum === 'soft' ? .25 : .45);
+        if (i % 8 === 4) noise(t, .12, s.drum === 'soft' ? .05 : .09, 1800);
+        if (i % 2 === 0) noise(t, .03, .035, 8000);
+        if (i === 0 || i === 8) for (const k of [0, 3 + (s.scale[2] === 4 ? 1 : 0), 7, 10]) tone(t, ch + k, 1.2, 'sine', .035, 1200);
+      }
+      const n = melody[i]; if (n >= 0 && (bar !== 3 || i < 12)) { const oct = Math.floor(n / s.scale.length); tone(t, ch + 12 + s.scale[n % s.scale.length] + 12 * oct, sp * 1.6, s.lead, .055, 2400); }
+      nextT += sp; step++;
+    }
+  }
+  function ensure() {
+    if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)();
+    out = ac.createGain(); out.gain.value = on ? vol * .5 : 0;
+    const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
+  }
+  function mkBtn() {
+    if (btn) return; btn = document.createElement('button'); btn.id = 'musicBtn';
+    btn.style.cssText = 'position:fixed;'+POS+';z-index:99999;width:38px;height:38px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font-size:18px;cursor:pointer;padding:0';
+    btn.title = 'เพลง เปิด/ปิด (M)'; btn.onclick = e => { e.stopPropagation(); toggle(); btn.blur(); };
+    document.body.appendChild(btn); paint();
+    addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) toggle(); });
+  }
+  function paint() { if (btn) { btn.textContent = on ? '🎵' : '🔇'; btn.style.opacity = on ? 1 : .6; } }
+  function start(style, pos) {
+    if (pos) { POS = pos; if (btn) btn.style.cssText = btn.style.cssText.replace(/(left|right|top|bottom):[^;]+;/g, '') + ';' + pos; }
+    st = STY[style] ? style : 'bar'; mkBtn();
+    const go = () => { ensure(); if (ac.state === 'suspended') ac.resume(); if (!timer) { nextT = ac.currentTime + .1; timer = setInterval(sched, 60); } };
+    if (ac) go(); else { const f = () => { go(); removeEventListener('pointerdown', f); removeEventListener('keydown', f); }; addEventListener('pointerdown', f); addEventListener('keydown', f); }
+  }
+  function toggle() { on = !on; localStorage.setItem('mgMusic', on ? '1' : '0'); if (out) out.gain.setTargetAtTime(on ? vol * .5 : 0, ac.currentTime, .1); paint(); }
+  function setStyle(s) { if (STY[s]) { st = s; step = 0; } }
+  addEventListener('DOMContentLoaded', () => mkBtn());
+  return { start, toggle, setStyle, get on() { return on; } };
+})();
+
+// ================= SCENE =================
+const renderer = new THREE.WebGLRenderer({antialias:true});
+const PHONE = matchMedia('(pointer:coarse)').matches; renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1813);
+scene.fog = new THREE.Fog(0x1d1813, 7, 16);
+
+// player's seat: near edge of table, seated eye height, looking down at felt
+const cam = new THREE.PerspectiveCamera(54, innerWidth/innerHeight, 0.05, 60);
+const TR = [1, 1, 1.04, 1.14, 1.24][N-3], CAM_POS = new THREE.Vector3(0, 1.62+TR*.36, TR*1.12+1.02), CAM_LOOK = new THREE.Vector3(0, .72, -.35);
+cam.position.copy(CAM_POS); cam.lookAt(CAM_LOOK);
+// subtle head sway with mouse
+let mx = 0, my = 0; addEventListener('mousemove', e => { mx = e.clientX/innerWidth - .5; my = e.clientY/innerHeight - .5; });
+
+// lights: two warm hanging lamps over the table + cool hangar fill
+scene.add(new THREE.HemisphereLight(0xffe6c8, 0x4a3a2c, 0.26));
+for (const x of [-0.7, 0.7]) {
+  const l = new THREE.SpotLight(0xffd6a0, .75, 8, 0.9, 0.6, 1);
+  l.position.set(x, 3.0, -0.2); l.target.position.set(x*0.5, 0.9, -0.2);
+  l.castShadow = true; l.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048); l.shadow.bias = -0.0004;
+  scene.add(l, l.target);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.26,0.2,24,1,true), new THREE.MeshStandardMaterial({color:0x2f5d3a,side:2,metalness:.3,roughness:.5}));
+  shade.position.set(x,3.05,-0.2); scene.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06,16,12), new THREE.MeshBasicMaterial({color:0xfff0c8}));
+  bulb.position.set(x,2.97,-0.2); scene.add(bulb);
+}
+const fill = new THREE.DirectionalLight(0xa8c0ff, .12); fill.position.set(-3, 3, 2); scene.add(fill);
+
+// hangar: concrete floor, corrugated back wall
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.MeshStandardMaterial({color:0x5d574f, roughness:.95}));
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+const wallGeo = new THREE.PlaneGeometry(30,8,160,1);
+{const p = wallGeo.attributes.position; for(let i=0;i<p.count;i++) p.setZ(i, Math.sin(p.getX(i)*12)*0.04); wallGeo.computeVertexNormals();}
+const wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({color:0x7c8288, metalness:.4, roughness:.6}));
+wall.position.set(0,4,-5); scene.add(wall);
+
+// TABLE: big rounded-rect green felt (2.6 x 1.9 m), wooden rim, like the 2D game
+const TH = 0.78, disc = r => new THREE.Shape().absarc(0,0,r,0,Math.PI*2);
+function feltTex(){ const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
+  const grd=g.createRadialGradient(256,256,40,256,256,360); grd.addColorStop(0,'#24703f'); grd.addColorStop(1,'#0f3a22'); g.fillStyle=grd; g.fillRect(0,0,512,512);
+  for(let i=0;i<9000;i++){ g.fillStyle=`rgba(0,0,0,${Math.random()*.08})`; g.fillRect(Math.random()*512,Math.random()*512,1,1); }
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
+const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(disc(TR),{depth:0.07,curveSegments:72,bevelEnabled:true,bevelSize:0.03,bevelThickness:0.03,bevelSegments:4}),
+  new THREE.MeshStandardMaterial({color:0x5a3620, roughness:.55}));
+rim.rotation.x = -Math.PI/2; rim.position.y = TH; rim.castShadow = rim.receiveShadow = true; scene.add(rim);
+const felt = new THREE.Mesh(new THREE.CircleGeometry(TR-.08,72), new THREE.MeshStandardMaterial({map:feltTex(), roughness:1}));
+felt.rotation.x = -Math.PI/2; felt.position.y = TH+0.101; felt.receiveShadow = true; scene.add(felt);
+const legMat = new THREE.MeshStandardMaterial({color:0x3e2616, roughness:.7});
+for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]].map(p => p.map(v => v*TR*.55))) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09,TH,0.09), legMat); leg.position.set(x,TH/2,z); leg.castShadow=true; scene.add(leg); }
+const TOP = TH + 0.102;
+
+
+function faceTex(c){ const red=c.s==='♥'||c.s==='♦', cv=document.createElement('canvas'); cv.width=240; cv.height=336; const g=cv.getContext('2d');
+  g.fillStyle='#fbf7ee'; g.fillRect(0,0,240,336); g.strokeStyle='#bbb'; g.lineWidth=4; g.strokeRect(2,2,236,332);
+  g.fillStyle=red?'#c0262d':'#1d1d1d'; g.textAlign='center'; g.font='bold 108px Georgia'; g.fillText(rname(c.r),c.r===10?74:56,98); g.font='84px "Segoe UI Symbol"'; g.fillText(c.s,56,180);
+  g.font=isPig(c)||isGoat(c)?'120px "Segoe UI Emoji"':'150px "Segoe UI Symbol"'; g.fillText(isPig(c)?'🐷':isGoat(c)?'🐐':c.s,156,306);
+  const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; }
+function backTex(){ const c=document.createElement('canvas'); c.width=160; c.height=224; const g=c.getContext('2d');
+  g.fillStyle='#b8202c'; g.fillRect(0,0,160,224); g.strokeStyle='#fff'; g.lineWidth=6; g.strokeRect(8,8,144,208);
+  g.strokeStyle='#e8737c'; g.lineWidth=2; for(let i=-224;i<224;i+=12){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+224,224); g.stroke(); }
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; }
+const BACK = new THREE.MeshStandardMaterial({map:backTex(), roughness:.6});
+const EDGE = new THREE.MeshStandardMaterial({color:0xf2ede2});
+
+const CW = 0.15, CD = 0.21, cardGeo = new THREE.BoxGeometry(CW, 0.002, CD), faceMats = {};
+function cardMesh(c){ let f = BACK; if (c) f = faceMats[c.s+c.r] ||= new THREE.MeshStandardMaterial({map:faceTex(c), roughness:.55});
+  const m = new THREE.Mesh(cardGeo, [EDGE,EDGE,f,BACK,EDGE,EDGE]); m.castShadow = m.receiveShadow = true; return m; }
+
+// warm key from the player's side so faces read clearly
+const key = new THREE.DirectionalLight(0xffe8cf, .4); key.position.set(0, 2.6, 3.2); key.target.position.set(0, 1.2, -0.6); scene.add(key, key.target);
+// seats follow play order: 0 you (near), 1 left, 2 across, 3 right
+const NAMES = {maew:'แมว', ploen:'เพลิน', jum:'จุม', ped:'เป็ด', baitoey:'ใบเตย', fluke:'ฟลุ๊ค', tontoey:'ต้นเตย', fon:'พี่ฝน', aom:'อ๋อม', jay:'เจ', kai:'พี่ไก่'};
+const GAP = N === 3 ? 2.1 : N === 4 ? Math.PI/2 : 1.3, SEATS = [null, ...TABLE.ids.map((id,k) => { const a = GAP+(2*Math.PI-2*GAP)*k/(N-2), R = TR+.27; return {id, pos:[-Math.sin(a)*R,0,Math.cos(a)*R], look:[0,0,0]}; })];
+const P = [{id:'you',n:'คุณ'}, ...TABLE.ids.map(id => ({id, n:NAMES[id]}))];
+const seatOf = id => P.findIndex(p => p.id === id), SEAT_Y = 0.6;
+const CREAM = new THREE.MeshStandardMaterial({color:0xf2ede2, roughness:.7}), seatM = new THREE.MeshStandardMaterial({color:0x7a2f24, roughness:.6}), steelM = new THREE.MeshStandardMaterial({color:0x8e949c, metalness:.6, roughness:.4});
+const fanGeo = new THREE.BoxGeometry(.088, .13, .0012); fanGeo.translate(0, .065, 0);
+function stool(x,z){ const g = new THREE.Group(), add = (geo,m,y) => { const e = new THREE.Mesh(geo,m); e.position.y = y; e.castShadow = e.receiveShadow = true; g.add(e); return e; };
+  add(new THREE.CylinderGeometry(.19,.18,.07,28), seatM, SEAT_Y-.035); add(new THREE.CylinderGeometry(.03,.03,SEAT_Y-.07,12), steelM, (SEAT_Y-.07)/2); add(new THREE.CylinderGeometry(.2,.22,.03,28), steelM, .015); const t = add(new THREE.TorusGeometry(.17,.012,8,28), steelM, .22); t.rotation.x = Math.PI/2; g.position.set(x,0,z); scene.add(g); }
+const glassMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:.08, transparent:true, opacity:.3, side:2, depthWrite:false}), teaMat = new THREE.MeshStandardMaterial({color:0xc9752b, roughness:.2});
+const mkGlass = p => { const g = new THREE.Group(), dr = new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.031,0.07,20), teaMat); dr.position.y = -0.018;
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.034,0.11,20,1,true), glassMat), dr); g.position.copy(p); g.position.y += .055; scene.add(g); return g; };
+SEATS.forEach((s,i) => { if (!s) return;
+  s.dir = new THREE.Vector3(s.look[0]-s.pos[0],0,s.look[2]-s.pos[2]).normalize(); s.side = new THREE.Vector3(s.dir.z,0,-s.dir.x);   // side = the character's left
+  s.at = (f,l,y=TOP) => new THREE.Vector3(s.pos[0],y,s.pos[2]).addScaledVector(s.dir,f).addScaledVector(s.side,l); s.base = s.at(.55,0);
+  s.ch = CREW3D.make(s.id,{seat:SEAT_Y, table:TOP}); s.ch.root.position.set(...s.pos); s.ch.root.rotation.y = Math.atan2(s.dir.x,s.dir.z); scene.add(s.ch.root); stool(s.pos[0]-s.dir.x*.02, s.pos[2]-s.dir.z*.02);
+  s.home = s.at(.46, -.25); s.glass = mkGlass(s.home); s.ch.setGlass(s.glass, s.home);
+  s.fanG = new THREE.Group(); s.fan = Array.from({length:40}, () => { const k = new THREE.Mesh(fanGeo,[CREAM,CREAM,CREAM,CREAM,BACK,CREAM]); k.castShadow = true; s.fanG.add(k); return k; }); scene.add(s.fanG); s.ch.setFan(s.fanG);
+  s.tag = document.createElement('div'); s.tag.className = 'tag'; s.tag.hidden = true; document.body.appendChild(s.tag);
+  s.bub = document.createElement('div'); s.bub.className = 'say'; document.body.appendChild(s.bub); });
+mkGlass(new THREE.Vector3(TR*.5,TOP,TR*.6));
+function layFan(i, n){ n = Math.min(n,40); SEATS[i].fan.forEach((k,j) => { k.visible = j < n; const o = j-(n-1)/2; k.rotation.z = -o*Math.min(.105,.9/n); k.position.set(o*.004,0,j*.0016); }); }
+BOTS.forEach(i => { layFan(i,0); SEATS[i].ch.setFan(null); SEATS[i].fanG.visible = false; });
+// game moments -> code-driven acts (no canned clips: see games/shared/crew3d.js)
+const ACT = {Victory_Fist_Pump:'cheer', Stand_Talking_Angry:'angry', Confused_Scratch:'shock', Shrug:'laugh', Catching_Breath:'sick'};
+function emote(i, name, secs){ if (i && SEATS[i]) SEATS[i].ch.act(ACT[name] || name, secs); }
+
+
+// ================= CARDS =================
+const SUITS = ['♣', '♦', '♠', '♥'], SN = { '♣': 'ดอกจิก', '♦': 'ข้าวหลามตัด', '♠': 'โพดำ', '♥': 'โพแดง' }, RN = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }, rname = r => RN[r] || String(r), isPig = () => false, isGoat = () => false;
+let S = null, now = 0, FF = 1; const wait = ms => new Promise(r => setTimeout(r, ms/SPD/FF));   // FF > 1 = fast-forward once the player is out
+function cardHTML(c, cls = '') { return '<div class="card '+(c.s === '♥' || c.s === '♦' ? 'r ' : '')+cls+'"><div class="c1">'+rname(c.r)+'<small>'+c.s+'</small></div><div class="big">'+c.s+'</div></div>'; }
+function flash(t){ const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(flash.id); flash.id = setTimeout(() => m.hidden = true, 1900); }
+let chatI = 0; const talkQ = []; let talkEnd = 0, speaker = -1;
+const talk = (id, text, fact) => { if (talkQ.length < 6 && seatOf(id) > 0) talkQ.push([id, text, fact]); };
+const banter = l => l.forEach(x => talk(...x));
+function talkTick(){ if (now < talkEnd) return; if (speaker > 0) { SEATS[speaker].bub.classList.remove('on'); speaker = -1; talkEnd = now + .25; return; }
+  if (!talkQ.length) return; const [id, text, fact] = talkQ.shift(), i = seatOf(id), s = SEATS[i], d = Math.min(7, 1.8+text.length*.05);
+  speaker = i; s.bub.textContent = (fact ? '💡 ' : '')+text; s.bub.className = 'say on'+(fact ? ' fact' : ''); talkEnd = now + d;
+  s.ch.say(d); }
+
+const trick3d = [], tweens = [];
+const SPOT = [[0,.24],[-.27,0],[0,-.24],[.27,0]], TC = -0.04;
+function slide(m, to, ry, ms, done){ tweens.push({m, a:m.position.clone(), b:to, ra:m.rotation.y, rb:ry, t0:performance.now(), ms:ms/SPD/FF, done}); }
+const edge = p => p ? SEATS[p].base.clone().setY(TOP+.03) : new THREE.Vector3(0,TOP+.03,.85);
+function throwCard(p, c){ const m = cardMesh(c), [x,z] = SPOT[p], n = trick3d.length; m.scale.set(1.75,1,1.75); m.position.copy(edge(p)); m.position.y += .12; m.rotation.y = (Math.random()-.5)*2;
+  scene.add(m); trick3d.push(m); const to = new THREE.Vector3(x,TOP+.006+n*.003,z+TC), go = () => { m.userData.held = 0; slide(m, to, (Math.random()-.5)*.25, 300); };
+  if (!p) return go(); m.visible = false; m.rotation.y = SEATS[p].ch.root.rotation.y; SEATS[p].ch.throwCard(to, () => { m.visible = true; m.userData.held = p; layFan(p, S.hands[p].length); }, go); }
+
+// ================= RULES (source/crew3d/rules_pokdeng.js) =================
+const say1 = (i, k, p = 1) => { const l = i && ((LINES[P[i].id]||{})[k] || ANY[k]); if (l && Math.random() < p) talk(P[i].id, pick(l)); };
+// ================= PERSONALITIES (shared by the card games; build_cards.mjs pastes this file in) =================
+// lie = how often the table talk is a bluff · tell = what the body does while bluffing (never shown on a true line) · brave = drawing on 4-5 points
+// bets = favourite bets · tilt = bets big right after losing · dance = own dance (kinds are in games/shared/crew3d.js)
+const PERSONA = {
+  maew:   { lie:.45, tell:'angry', brave:.8,  bets:[5,10,20,20], tilt:1, dance:'pump' },   // ใจร้อน
+  jum:    { lie:.55, tell:'laugh', brave:.65, bets:[5,10,10,20], dance:'jog' },            // ชอบแกล้งแมว
+  ploen:  { lie:.1,  tell:'think', brave:.2,  bets:[10,10,5],    dance:'wave' },
+  tontoey:{ lie:.12, tell:'laugh', brave:.45, bets:[10,20,20],   dance:'jog' },            // CEO ชอบเลี้ยงข้าว ใจดีกับน้อง ๆ
+  baitoey:{ lie:.35, tell:'think', brave:.4,  bets:[5,10,10],    dance:'robot' },          // โปรแกรมเมอร์
+  fluke:  { lie:.4,  tell:'shock', brave:.6,  bets:[5,10,20],    dance:'fly' },            // ชอบคุยเรื่องเครื่องบิน
+  ped:    { lie:.7,  tell:'cheer', brave:.95, bets:[5,5,20,20],  dance:'hips' },           // ป่วนตลอด
+  fon:    { lie:.25, tell:'sick',  brave:.35, bets:[5,10,10],    dance:'wave' },           // human factors
+  aom:    { dance:'hips' }, jay: { dance:'hips' }, kai: { dance:'hips' },                                          // อ๋อมงง ๆ · เจบ้าบอล (ยืนเชียร์)
+};
+const KIDS = ['aom','jay','baitoey','fluke'];   // น้อง ๆ ที่ต้นเตยใจดีเป็นพิเศษ
+const isKid = i => i > 0 && KIDS.includes(P[i].id), here = id => seatOf(id) > 0, per = i => PERSONA[P[i].id] || {};
+
+// ---- the cheer squad stands behind the table: whoever of ต้นเตย and the four juniors has no seat. Index N and up in SEATS / P
+const SQUAD = [];
+// where they stand (x, metres): in the gaps between the seated players, seen from the player's chair
+{ const ids = TABLE.squad, slot = { 3:{aom:-1.05,baitoey:-.63,tontoey:-.2,fluke:.24,jay:.68,kai:1.1}, 4:{aom:-1.5,baitoey:-1,tontoey:-.5,fluke:.5,jay:1.02,kai:1.52}, 5:{aom:-1.5,baitoey:-.33,fluke:.33,jay:1.42,kai:1.95}, 6:{aom:-.88,baitoey:-.44,fluke:.44,jay:.88,kai:2}, 7:{aom:-1.15,baitoey:-.3,fluke:.3,jay:1.15,kai:2.3} }[N];
+  ids.forEach((id,k) => { const x = slot[id], z = -(TR+.27)-.55, i = SEATS.length, s = {id, pos:[x,0,z], squad:1};
+    s.ch = CREW3D.make(id); s.ch.root.position.set(x,0,z); s.ch.root.rotation.y = Math.atan2(-x*.5,-z); scene.add(s.ch.root);
+    s.tag = document.createElement('div'); s.tag.className = 'tag squad'; s.tag.textContent = NAMES[id]; s.tag.hidden = true; document.body.appendChild(s.tag);
+    s.bub = document.createElement('div'); s.bub.className = 'say'; document.body.appendChild(s.bub); SEATS.push(s); P.push({id, n:NAMES[id]}); SQUAD.push(i); }); }
+function squadTick(dt){ for (const i of SQUAD) { const s = SEATS[i];
+    if (now > (s.eye||0)) { s.eye = now+2+Math.random()*3; s.gz = Math.random(); if (S && !S.over && !s.ch.S.act && Math.random() < .12) s.ch.act(pick(['laugh','cheer']), 1.8); }
+    s.ch.look(speaker > 0 && speaker !== i ? SEATS[speaker].ch.headWorld() : S && S.turn > 0 && s.gz < .6 ? SEATS[S.turn].ch.headWorld() : s.gz > .85 ? cam.position : new THREE.Vector3(0,TOP,0)); s.ch.update(dt);
+    s.tag.hidden = $('hud').hidden || speaker === i; const at = scr(s.pos[0], s.ch.height+.07, s.pos[2]); place(s.tag, ...at, .5, 1); if (speaker === i) place(s.bub, ...at, .5, 1); } }
+
+// ---- talking
+const named = (t, i) => t.replace(/\{n\}/g, i > 0 ? P[i].n : 'คุณ');
+function hush(){ talkQ.length = 0; if (speaker > 0) SEATS[speaker].bub.classList.remove('on'); speaker = -1; talkEnd = 0; }
+const sayNow = (i, t) => { hush(); talk(P[i].id, t); };               // cuts in: for lines that must be read before the player decides
+const chatBag = []; let lastEx = '';
+// a random talk whose speakers are all at the table; no repeats until every one has been used
+function chat(){ if (talkQ.length) return; if (!chatBag.length) chatBag.push(...shuffle(CHAT.concat(TALKS)));
+  const k = chatBag.findIndex(c => c.every(x => here(x[0]))); if (k < 0) { chatBag.length = 0; return; } banter(chatBag.splice(k,1)[0]); }
+const TALKS = [
+  [['kai','น้องเพลินวันนี้หนีบผมใหม่เหรอ น่ารักเชียว'],['ploen','หนีบเดิมค่ะพี่ไก่ ใส่มาสามเดือนแล้วค่ะ'],['jum','พี่ไก่ลูกยิงหลุดกรอบ']],
+  [['kai','ใครชนะตานี้ พี่ไก่ร้องเพลงให้ฟังหนึ่งเพลง'],['maew','งั้นแมวขอแพ้'],['kai','แพ้พี่ก็ร้อง']],
+  [['kai','สมัยหนุ่ม ๆ พี่หล่อกว่านี้อีกนะ'],['ploen','มีบันทึกประวัติซ่อมบำรุงยืนยันไหมคะ']],
+  [['kai','พี่ไก่มาให้กำลังใจสาว ๆ'],['jay','แล้วหนุ่ม ๆ ล่ะพี่'],['kai','หนุ่ม ๆ ไปล้างแก้ว']],
+  [['tontoey','พี่ไก่กินข้าวด้วยกันไหม'],['kai','สาวชวนกินข้าว พี่ไก่ไม่เคยปฏิเสธ'],['tontoey','ชวนทั้งโต๊ะเลยพี่']],
+  [['jum','แมว มีอะไรติดหน้า'],['maew','ตรงไหน!'],['jum','หน้าคนกำลังจะแพ้']],
+  [['jum','แมว เมื่อกี้ไพ่ในมือยิ้มให้จุมด้วย'],['maew','จุมอย่ามาแอบดูไพ่แมวนะ!'],['jum','ไม่ได้ดู หน้าแมวมันบอกหมดแล้ว']],
+  [['jum','แมวใจเย็น ๆ กาต้มน้ำยังเดือดช้ากว่า'],['maew','แมวใจเย็นมาก! เย็นมาก!!'],['ploen','ขอจดไว้ว่าเย็นสองครั้งค่ะ']],
+  [['tontoey','เล่นเสร็จไปกินข้าวกันไหม ต้นเตยเลี้ยง'],['aom','เสร็จแล้วเหรอ อ๋อมนึกว่ายังไม่เริ่ม'],['tontoey','งั้นอ๋อมได้สองจาน']],
+  [['tontoey','เจ กินข้าวหรือยัง'],['jay','กินแล้ว แต่ต่อเวลาได้อีกครึ่ง'],['tontoey','จัดไป จานเดียวไม่พอหรอก']],
+  [['tontoey','ใบเตย คืนนี้อย่าอยู่แก้โค้ดดึกนะ'],['baitoey','อีกบั๊กเดียวก็เสร็จแล้ว'],['tontoey','เมื่อวานก็บั๊กเดียว เดี๋ยวสั่งข้าวไปส่ง']],
+  [['fluke','ต้นเตย บริษัทเราซื้อเครื่องบินสักลำไหม'],['tontoey','ซื้อข้าวให้ฟลุ๊คก่อน เครื่องบินไว้ทีหลัง'],['fluke','ข้าวก็ได้ ขอแบบชั้นธุรกิจ']],
+  [['maew','ทำไมต้นเตยไม่เลี้ยงแมวบ้าง'],['tontoey','เลี้ยงสิ แมวกินปลาทูไหม'],['maew','แมวหมายถึงคน!']],
+  [['ploen','ต้นเตยคะ งบเลี้ยงข้าวเดือนนี้แซงงบน็อตแล้วค่ะ'],['tontoey','น็อตขันคนไม่ได้ ข้าวขันได้'],['ploen','เพลินไม่รู้จะลงบัญชีช่องไหนเลยค่ะ']],
+  [['jay','ไพ่ใบนี้ล้ำหน้าไหม'],['aom','ล้ำใครอะ'],['jay','ช่างมันเถอะอ๋อม']],
+  [['jay','เกมนี้ต้องมีกองหลังนะ บุกอย่างเดียวไม่รอด'],['aom','กองหลังคือกองไพ่ข้างหลังใช่ไหม'],['jay','…ก็ได้']],
+  [['aom','ตอนนี้ใครชนะอยู่'],['jum','ยังไม่จบตาเลยอ๋อม'],['aom','อ๋อ… แล้วเราเล่นอะไรกันอยู่นะ']],
+  [['baitoey','ถ้าไพ่เข้าคู่ให้ทิ้ง ถ้าไม่เข้าให้ร้องไห้'],['aom','แล้วถ้าร้องไห้แล้วเข้าคู่ล่ะ'],['baitoey','เจอบั๊กแล้ว ขอบคุณอ๋อม']],
+  [['baitoey','โปรแกรมเมอร์นับไพ่ใบแรกเป็นใบที่ศูนย์'],['maew','มิน่าใบเตยไพ่ขาดทุกที']],
+  [['baitoey','เมื่อเช้าโค้ดพัง พอเรียกคนมาดูก็หายพังเอง'],['fluke','เครื่องยนต์ก็เป็นแบบนั้น พอช่างมาก็เงียบ']],
+  [['fluke','ยางเครื่องบินเขาเติมไนโตรเจนกัน เพราะไม่มีความชื้นไปแข็งเป็นน้ำแข็งตอนบินสูง',1],['aom','งั้นอ๋อมเติมไนโตรเจนด้วยได้ไหม หน้าร้อนมาก']],
+  [['fluke','เซสนา 172 ปีกอยู่เหนือหัว น้ำมันไหลจากปีกลงเครื่องด้วยแรงโน้มถ่วงได้เลย',1],['jay','เหมือนบอลไหลลงเนินหน้าประตู']],
+  [['fon','คนที่ตื่นมาแล้ว 17 ชั่วโมง ฝีมือตกพอ ๆ กับคนดื่มเหล้า',1],['maew','งั้นที่แมวแพ้เพราะตื่นเช้า'],['fon','เพิ่งงีบมาเมื่อกี้ไม่ใช่เหรอ']],
+  [['fon','แมวหัวร้อนแล้วรีบทิ้งไพ่ แบบนี้ในโรงซ่อมเรียกว่าความเครียดกับเวลากดดัน'],['maew','ไม่ได้หัวร้อน!!'],['fon','อาการแรกคือปฏิเสธ']],
+  [['fon','เวลางานซ่อมโดนขัดจังหวะ กลับมาแล้วให้ถอยไปเริ่มก่อนขั้นที่ค้างไว้',1],['aom','อ๋อมถอยจนลืมว่าทำอะไรอยู่']],
+  [['ped','เมื่อกี้จุมบอกว่าแมวเล่นไม่เก่ง'],['maew','จุม!!'],['jum','ยังไม่ได้พูดเลย แค่คิด']],
+  [['ped','ใครทำไพ่ตกใต้โต๊ะ'],['ploen','ทุกคนอย่าขยับค่ะ ขอนับไพ่'],['ped','ล้อเล่น ก๊าบ']],
+  [['ped','เป็ดเห็นไพ่ทุกคนหมดแล้วนะ'],['tontoey','งั้นเป็ดอดข้าวเย็น'],['ped','เป็ดตาบอดมาแต่เกิด']],
+];
+
+// a short exchange about somebody who just lost: จุมแกล้งแมว, ต้นเตยปลอบน้อง. Returns true when one was started
+function consoleOrTease(i){ if (i <= 0 || talkQ.length) return false; const id = P[i].id; let l = null;
+  if (id === 'maew' && here('jum')) l = pick([[['jum','แมวหน้าแดงแล้ว'],['maew','ไพ่มันกวนแมวก่อน!']],[['jum','แมว ขอแสดงความเสียใจล่วงหน้าทั้งคืนเลยนะ'],['maew','ตาหน้าจุมเจอแน่!']],[['jum','ฝันแมวหมดอายุเมื่อวานหรือเปล่า'],['maew','เงียบไปเลยจุม!']]]);
+  else if (isKid(i) && here('tontoey')) l = pick([[['tontoey',P[i].n+'ไม่เป็นไรนะ เดี๋ยวพาไปกินข้าว'],[id,'งั้นแพ้อีกตาก็ได้']],[['tontoey',P[i].n+'เอาไข่ดาวเพิ่มไหม จะได้มีแรง'],[id,'สองฟองนะ']]]);
+  else if (id === 'jum' && here('maew')) l = [['maew','จุม! วิ่งหนีไม่ทันแล้วสิ'],['jum','แค่ผูกเชือกรองเท้าอยู่หรอก']];
+  else if (here('ped') && id !== 'ped') l = [['ped',P[i].n+'แพ้แล้ว ก๊าบ ๆ ๆ'],[id,'เดี๋ยวจับเป็ดมาย่าง']];
+  if (!l) return false; const key = l[0][1]; if (key === lastEx) return false; lastEx = key; banter(l); return true; }
+
+// ---- dancing. Only people without cards in hand can get up
+const danceOne = (i, sec) => i > 0 && SEATS[i].ch.dance(per(i).dance, sec);
+function party(sec, seated = BOTS){ seated.forEach(i => danceOne(i, sec)); SQUAD.forEach(i => danceOne(i, sec)); }
+const HYPE = { maew:'ลุ้นจนนั่งไม่ติดแล้ว!', jum:'ลุกเลย ๆ ขาสั่นหมดแล้ว!', ploen:'ขออนุญาตเต้นหนึ่งนาทีค่ะ', tontoey:'ใครเต้นสวย ต้นเตยเลี้ยงของหวาน!', baitoey:'กำลังโหลดท่าเต้น… เสร็จแล้ว!', fluke:'กางปีก! ขอทางวิ่งหน่อย!', ped:'ก๊าบ ๆ ๆ ส่ายหาง!', fon:'ขยับตัวหน่อย ลดความเครียด', aom:'เต้นทำไมนะ… แต่เต้นด้วย', jay:'ยิงจุดโทษแล้ว! ลุ้น!!', kai:'สาว ๆ ดูพี่ไก่ทางนี้!' };
+function hype(){ const up = [...BOTS, ...SQUAD].filter(i => SEATS[i].ch.dancing); if (!up.length) return; const i = pick(up); sayNow(i, HYPE[P[i].id]); }
+
+// ---- ต้นเตยเลี้ยงข้าว: กะเพราไข่ดาว, one plate each, juniors get two eggs
+let meals = [];
+const mm = (c, r = .7) => new THREE.MeshStandardMaterial({color:c, roughness:r}), M_PLATE = mm(0xf7f4ec,.35), M_RICE = mm(0xfffdf4,.9), M_MEAT = mm(0x6b3a1e), M_LEAF = mm(0x2f7a35), M_EGG = mm(0xffffff,.5), M_YOLK = mm(0xffb020,.35), M_CHILI = mm(0xd32f2f,.5);
+function plate(eggs){ const g = new THREE.Group(), add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const e = new THREE.Mesh(geo, m); e.position.set(x,y,z); e.scale.set(sx,sy,sz); e.castShadow = e.receiveShadow = true; g.add(e); }, ball = new THREE.SphereGeometry(1,16,12);
+  add(new THREE.CylinderGeometry(.1,.07,.014,32), M_PLATE, 0,.007,0); add(ball, M_RICE, -.025,.014,0, .055,.036,.055);
+  for (let k = 0; k < 16; k++) { const a = k*2.4, r = .008+.0016*k; add(ball, k%4 === 3 ? M_LEAF : k%7 === 5 ? M_CHILI : M_MEAT, .048+Math.cos(a)*r,.02+(k%3)*.004,Math.sin(a)*r*1.3, .011,.007,.009); }
+  for (let k = 0; k < eggs; k++) { const x = -.035+k*.05, z = k ? .035 : -.008, y = k ? .034 : .051; add(ball, M_EGG, x,y,z, .036,.005,.032); add(ball, M_YOLK, x,y+.004,z, .013,.009,.013); }
+  return g; }
+function clearMeals(){ meals.forEach(m => scene.remove(m)); meals = []; }
+function treat(){ if (meals.length || !here('tontoey')) return false;
+  for (const i of ALL) { const m = plate(isKid(i) ? 2 : 1), to = i ? SEATS[i].at(.43, .42) : new THREE.Vector3(.44,TOP,TR*.86); m.position.copy(to); m.position.y += .7; scene.add(m); meals.push(m); slide(m, to, .6, 500+i*110); }
+  flash('🍳 ต้นเตยเลี้ยงข้าวทั้งวง!'); const kids = shuffle(KIDS.filter(here)), k = kids[0];
+  hush(); banter([['tontoey', pick(['กะเพราไข่ดาวทั้งวง ต้นเตยเลี้ยงเอง!','พักกินข้าวก่อน มื้อนี้ต้นเตยจ่าย!'])], [k, { aom:'ขอบคุณนะ… เอ๊ะ จานนี้ของอ๋อมหรือของเจ', jay:'ไข่ดาวกลมเหมือนลูกบอลเลย!', baitoey:'ข้าวมาแล้ว ระบบกลับมาทำงานปกติ', fluke:'อาหารบนเครื่องยังไม่อร่อยเท่านี้!' }[k]], ['tontoey','น้อง ๆ ได้ไข่ดาวสองฟองนะ'], ...(k !== 'aom' && here('maew') ? [['maew','แล้วแมวล่ะ! แมวก็อยากได้สองฟอง']] : [])]);
+  [...SQUAD, ...ALL].filter(isKid).forEach(i => emote(i,'cheer',2.4)); return true; }
+
+// ป๊อก 8 9 (ป๊อกเด้ง): pure rules, no DOM. Card = {s:'♣♦♠♥', r:2..14 (14 = A)}
+const pip = c => c.r === 14 ? 1 : c.r >= 10 ? 0 : c.r;
+// cat: 7 ป๊อก 9 · 6 ป๊อก 8 · 5 ตอง · 4 เรียงดอก · 3 เรียง · 2 สามเหลือง · 0 แต้มธรรมดา;  x = เด้ง
+function evalHand(h) {
+  const pts = h.reduce((a, c) => a + pip(c), 0) % 10, suit = h.every(c => c.s === h[0].s);
+  if (h.length === 2) {
+    const x = suit || h[0].r === h[1].r ? 2 : 1, cat = pts === 9 ? 7 : pts === 8 ? 6 : 0;
+    return { cat, pts, x, name: (cat ? 'ป๊อก ' + pts : pts ? pts + ' แต้ม' : 'บอด') + (x > 1 ? ' สองเด้ง' : '') };
+  }
+  const r = h.map(c => c.r).sort((a, b) => a - b), run = r[1] === r[0] + 1 && r[2] === r[1] + 1;   // Q-K-A counts, A-2-3 does not
+  if (r[0] === r[2]) return { cat: 5, pts, x: 5, name: 'ตอง ห้าเด้ง' };
+  if (run && suit) return { cat: 4, pts, x: 5, name: 'เรียงดอก ห้าเด้ง' };
+  if (run) return { cat: 3, pts, x: 3, name: 'เรียง สามเด้ง' };
+  if (r.every(v => v >= 11 && v <= 13)) return { cat: 2, pts, x: 3, name: 'สามเหลือง สามเด้ง' };
+  return { cat: 0, pts, x: suit ? 3 : 1, name: (pts ? pts + ' แต้ม' : 'บอด') + (suit ? ' สามเด้ง' : '') };
+}
+const isPok = h => h.length === 2 && evalHand(h).cat >= 6;
+// result for the player against the dealer, in units of the player's bet: + win, - lose, 0 เจ๊า. The winner's เด้ง counts.
+function versus(player, dealer) {
+  const a = evalHand(player), b = evalHand(dealer), d = a.cat - b.cat || (a.cat ? 0 : a.pts - b.pts);
+  return d > 0 ? a.x : d < 0 ? -b.x : 0;
+}
+// brave 0..1: how much this player likes to draw on 4-5 points (.5 = the plain old behaviour)
+function wantsCard(h, rnd = Math.random, brave = .5) {
+  const e = evalHand(h); if (h.length > 2 || e.cat) return false;
+  if (e.pts <= 3) return true; if (e.pts === 4) return e.x === 1 || rnd() < .6 * brave; if (e.pts === 5) return e.x === 1 && rnd() < .5 * brave; return false;
+}
+
+// ================= GAME: ป๊อก 8 9 =================
+const LINES = {
+  maew: { win:['เลขนี้แมวฝันเห็นเมื่อคืน!','ดวงมาแล้ว อย่าเพิ่งขวาง'], lose:['ดวงแมวเข้าอู่ซ่อม','ไพ่ใบนี้ไม่อยู่ในฝันนี่นา'], pok:['ป๊อก! งวดนี้ซื้อเลขนี้เลย','แมวบอกแล้วว่าวันนี้วันแมว'], hit:['ขออีกใบ ดวงบอกให้จั่ว','จั่ว! เลขท้ายยังไม่สวย'], stay:['พอแล้ว เลขนี้สวย'], deal:['แมวเป็นเจ้ามือ จุดธูปแป๊บ'], end:['แมวดูดวงมาแล้ว บอกแล้วว่าชนะ'], last:['คืนนี้แมวนอนไม่ฝันแล้วนะ'] },
+  ploen:{ win:['ตรงตามแผนค่ะ','ลงบัญชีรับเรียบร้อยค่ะ'], lose:['ขอตรวจซ้ำค่ะ เพลินว่าแต้มนี้ผิด','รายการนี้ไม่มีในงบค่ะ'], pok:['ป๊อกค่ะ! เซ็นรับด้วยนะคะ'], hit:['ขอเบิกเพิ่มหนึ่งใบค่ะ'], stay:['พอค่ะ อยู่ในเกณฑ์แล้ว'], deal:['เพลินแจกนะคะ นับครบ 52 ใบแล้วค่ะ'], end:['ชนะตามแผนซ่อมบำรุงค่ะ'], last:['เพลินขอแก้แผนใหม่ทั้งฉบับค่ะ'] },
+  jum:  { win:['เข้าเส้นชัย!','เพซนี้ใครจะตามทัน'], lose:['สะดุดเชือกรองเท้าตัวเอง!','โดนแซงโค้งสุดท้าย'], pok:['ป๊อก! ออกตัวแรงมาก'], hit:['จั่ว! ยังวิ่งไหว'], stay:['พอ! เก็บแรงไว้'], deal:['จุมแจกเอง แป๊บเดียวครบวง'], end:['เข้าเส้นชัยคนแรก!'], last:['เดี๋ยววิ่งสิบรอบลบความอาย!'] },
+  ped:  { pok:['ป๊อก! เป็ดบินได้แล้ว'], win:['เป็ดลอยลำ!','ก๊าบ ๆ เบี้ยมาแล้ว'], lose:['ใครสลับไพ่เป็ด! อ๋อ เป็ดสลับเอง'], hit:['จั่ว! ไม่รู้แต้มตัวเองหรอก'], stay:['พอ… หรือไม่พอดีนะ'], deal:['เป็ดแจกเอง นับไม่ครบไม่รู้ด้วย'] },
+  baitoey:{ win:['หอมหวานเหมือนใบเตย','คอมไพล์ผ่านแล้ว!'], lose:['ตานี้มีบั๊กแน่ ๆ','ขอย้อนเวอร์ชันได้ไหม'], pok:['ป๊อก! รันรอบเดียวผ่าน'], hit:['ขอเพิ่มหน่วยความจำอีกใบ'], stay:['พอแล้ว อย่าแก้โค้ดที่ยังทำงานได้'], deal:['สุ่มไพ่ด้วยมือ ไม่ต้องเขียนโปรแกรม'] },
+  fluke:{ win:['ฟลุ๊คล้วน ๆ','ไต่ระดับแล้ว!'], lose:['รอบนี้ไม่ฟลุ๊ค','แรงยกหายหมดเลย'], pok:['ป๊อก! ฟลุ๊คอีกแล้ว','ป๊อก! ล้อพ้นพื้น!'], hit:['เร่งเครื่องอีกใบ!'], stay:['รักษาระดับไว้ตรงนี้'], deal:['ผู้โดยสารโปรดรัดเข็มขัด จะแจกแล้ว'] },
+  tontoey:{ win:['ได้เบี้ยมาก็เลี้ยงข้าวหมดอยู่ดี','งบเลี้ยงข้าวเพิ่มแล้ว!'], lose:['ไปวิ่งแก้เคล็ดก่อน','ไม่เป็นไร เลี้ยงเพื่อน'], pok:['ป๊อก! มื้อนี้เพิ่มของหวาน!'], hit:['ขอเพิ่มอีกใบ เหมือนขอข้าวเพิ่ม'], stay:['อิ่มแล้ว พอ'], deal:['ต้นเตยแจกเอง ใครหิวบอกนะ'], end:['ชนะแล้ว! ไปกินข้าวกัน ต้นเตยเลี้ยง'], last:['แพ้แล้วยังเลี้ยงข้าวเหมือนเดิมนะ'] },
+  fon:{ win:['เบี้ยตกเหมือนฝน!'], lose:['ความผิดพลาดของมนุษย์ เกิดได้ทุกคน'], hit:['คิดดีแล้วค่อยจั่ว'], stay:['หยุดเมื่อไม่แน่ใจ'] },
+};
+LINES.maew.tilt = ['เอาคืน! ลงหมดหน้าตัก… ลงยี่สิบ!','ไม่ได้โมโห! แค่ลงเพิ่ม!'];
+const ANY = { win:['ได้แล้ว!','รับเบี้ยหน่อย'], lose:['โธ่ เกือบแล้ว','ตาหน้าเอาคืน'], pok:['ป๊อก!'], hit:['ขออีกใบ'], stay:['พอแล้ว'], deal:['มา ๆ แจกเอง'], end:['ชนะแล้ว! ขอบคุณเบี้ยทุกคน'], last:['ใครมีน้ำยาล้างแก้วบ้าง'] };
+const CHAT = [
+  [['jum','ป๊อกเก้ากับวิ่งเก้ากิโล อันไหนยากกว่า'],['maew','ป๊อกเก้า วิ่งไม่ต้องใช้ดวง'],['jum','แมวเคยวิ่งจริง ๆ ไหมเนี่ย']],
+  [['ploen','เบี้ยพวกนี้คือแหวนรองน็อตเก่าทาสีนะคะ ไม่ใช่เงินจริง'],['maew','งั้นแมวรวยแหวนรองที่สุดในโรงซ่อม']],
+  [['ploen','แหวนรองกับน็อตแบบล็อกบางชนิดใช้ซ้ำไม่ได้ค่ะ ต้องดูคู่มือก่อนทุกครั้ง',1]],
+  [['maew','ฝันเห็นเลข 8 กับ 9'],['jum','ก็ป๊อกพอดีสิ'],['maew','ในฝันเป็นเวลาตื่น สายไปแล้ว']],
+];
+// what a player says about their own hand: hi = "I am strong", lo = "I am weak". True or bluff is decided in claim()
+const CLAIM = {
+  maew:{ hi:['มือแมวสวยมาก! {n}ยอมเถอะ','เลขในฝันมาเต็มมือ {n}ระวังไว้'], lo:['ดวงแมวหายไปไหนหมด…','โธ่ ไพ่อะไรเนี่ย'] },
+  jum:{ hi:['{n}จั่วเลย ๆ ไม่จั่วแพ้จุมแน่','จุมนำอยู่หลายช่วงตัวนะ'], lo:['ขาพลิกแล้ว ตานี้เดินเอา','ไพ่จุมวิ่งไม่ออกเลย'] },
+  ploen:{ hi:['แต้มเพลินอยู่ในเกณฑ์ดีค่ะ {n}','เพลินแนะนำให้{n}คิดดี ๆ นะคะ'], lo:['แต้มเพลินต่ำกว่าแผนค่ะ','ตานี้ไม่ผ่านตรวจแน่ค่ะ'] },
+  tontoey:{ hi:['บอกไว้ก่อนนะ{n} มือต้นเตยดีจริง','{n}ระวังหน่อย ต้นเตยไพ่สวย'], lo:['ตานี้{n}น่าจะได้ ต้นเตยไพ่ไม่ดีเลย','ไพ่ต้นเตยหิวข้าว ไม่มีแรง'] },
+  baitoey:{ hi:['ทดสอบแล้ว มือนี้ไม่มีบั๊ก','{n}แพ้แน่ คำนวณไว้แล้ว'], lo:['มือนี้ขึ้นจอฟ้าเลย','แต้มติดลบได้ไหมเนี่ย'] },
+  fluke:{ hi:['มือนี้บินสูงมาก {n}ตามไม่ทันหรอก','ไฟเขียวทุกดวง พร้อมขึ้น'], lo:['เครื่องดับกลางรันเวย์','มือนี้ต้องเข้าอู่ซ่อมใหญ่'] },
+  ped:{ hi:['เป็ดได้เก้า! …หรือหกนะ','{n}จั่วเถอะ เชื่อเป็ด'], lo:['เป็ดบอดสนิท ก๊าบ','เป็ดแพ้แล้ว {n}ไม่ต้องจั่วหรอก'] },
+  fon:{ hi:['พี่ฝนมั่นใจ แต่ไม่ได้มั่นใจเกินนะ','{n}อย่าเพิ่งรีบตัดสินใจ มือพี่ดี'], lo:['พี่ฝนประเมินแล้ว เสี่ยงมาก','มือนี้ขอเขียนรายงานเลย'] },
+};
+function claim(i, to){ const p = per(i), strong = evalHand(S.hands[i]).pts >= 6, lie = Math.random() < p.lie, c = CLAIM[P[i].id][strong !== lie ? 'hi' : 'lo'];
+  sayNow(i, named(pick(c), to)); SEATS[i].ch.act(lie ? p.tell : '', 3); }   // the body only shows the tell on a bluff
+const START = 200, BETS = [5, 10, 20], HANDS = {3:12, 4:12, 5:10, 6:12, 7:7}[N];   // chips (เบี้ยสมมุติ); everybody deals the same number of hands
+const CHIP = [[20,0x2b6cb0],[5,0xc0392b]], chipGeo = new THREE.CylinderGeometry(.034,.034,.011,24), chipMat = CHIP.map(c => new THREE.MeshStandardMaterial({color:c[1], roughness:.5}));
+function chipStack(n){ const g = new THREE.Group(); let k = 0; for (let i = 0; i < 2; i++) while (n >= CHIP[i][0] && k < 14) { const m = new THREE.Mesh(chipGeo, chipMat[i]); m.position.set((k%2)*.003,.006+k*.0115,0); m.castShadow = true; g.add(m); n -= CHIP[i][0]; k++; } scene.add(g); return g; }
+const spotOf = i => i ? SEATS[i].at(N > 5 ? .72 : .78,0) : new THREE.Vector3(0,TOP,TR*.47);              // where a hand is turned over
+const betAt = i => i ? SEATS[i].at(.6, N > 5 ? .27 : .36) : new THREE.Vector3(-.46,TOP,TR*.5);
+const CSTEP = N > 5 ? .115 : .2, CSC = N > 5 ? 1.15 : 1.28;
+const shoe = new THREE.Vector3(.0,TOP+.02,-.02);
+let hyped = 0;   // hand number of the last "everybody dances" moment
+let table = [];   // every mesh that belongs to the current hand
+const order = d => BOTS.map(k => (d+k)%N);
+
+function newGame(mode){ cleanTable(); hush(); clearMeals(); hyped = 0;
+  S = {tot:ALL.map(() => START), n:0, over:false, turn:-1, dealer:0, hands:ALL.map(() => []), bet:ALL.map(() => 0), shown:ALL.map(() => 0), res:[]};
+  $('menu').hidden = $('over').hidden = true; $('hud').hidden = $('me').hidden = false; BOTS.forEach(i => SEATS[i].tag.hidden = false);
+  banter([['ploen','พักเที่ยงค่ะ ป๊อกเด้งกันสักวง ใช้แหวนรองแทนเบี้ยนะคะ'],['maew','แมวขอเป่ามือก่อน'],here('tontoey') ? ['tontoey','แจกก่อน เดี๋ยวข้าวตามมา'] : ['jum','แจกเลย ๆ']]); run(S); }
+function cleanTable(){ for (const m of table) scene.remove(m); table = []; for (const i of BOTS) { layFan(i,0); SEATS[i].ch.setFan(null); SEATS[i].fanG.visible = false; } }
+const ask = html => new Promise(ok => { $('act').innerHTML = html; $('act').hidden = false; const f = v => { $('act').hidden = true; ok(v); }; $('act').querySelectorAll('button').forEach(b => b.onclick = () => f(b.dataset.v)); if (AUTO) setTimeout(() => f(AUTO === 2 ? 'x' : $('act').querySelector('button').dataset.v), 60); });
+const btn = (v,t,go) => '<button class="btn'+(go ? ' go' : '')+'" data-v="'+v+'">'+t+'</button>';
+
+async function giveCard(i){ const c = S.deck.pop(), m = cardMesh(null); m.scale.set(1.2,1,1.2); m.position.copy(shoe); scene.add(m); table.push(m);
+  const to = i ? SEATS[i].fanG.position.clone().lerp(SEATS[i].at(.5,.05), .5) : new THREE.Vector3(0,TOP+.1,TR); slide(m, to, i ? SEATS[i].ch.root.rotation.y : 0, 260, () => scene.remove(m)); await wait(280*PACE);
+  S.hands[i].push(c); if (i) { SEATS[i].ch.setFan(SEATS[i].fanG); layFan(i, S.hands[i].length); } render(); }
+function reveal(i){ if (S.shown[i]) return; S.shown[i] = 1; const h = S.hands[i], at = spotOf(i);
+  if (i) { SEATS[i].ch.setFan(null); SEATS[i].fanG.visible = false; }
+  h.forEach((c,k) => { const m = cardMesh(c), x = at.x+(k-(h.length-1)/2)*(i ? CSTEP : .2); m.scale.set(i ? CSC : 1.28,1,i ? CSC : 1.28); m.position.copy(i ? SEATS[i].at(.45,0) : new THREE.Vector3(0,TOP,TR*.95)); m.position.y += .12; scene.add(m); table.push(m); slide(m, new THREE.Vector3(x,TOP+.006+k*.003,at.z), (Math.random()-.5)*.08, 340); });
+  render(); }
+
+async function run(g){ const live = () => S === g;
+  while (g.n < HANDS) { g.n++; g.dealer = g.n%N; cleanTable();
+    g.deck = shuffle(SUITS.flatMap(s => Array.from({length:13}, (_,r) => ({s, r:r+2})))); const last = g.res; g.hands = ALL.map(() => []); g.shown = ALL.map(() => 0); g.res = []; g.bet = ALL.map(() => 0); g.phase = 'bet'; render(); const d = g.dealer, seq = order(d);
+    say1(d,'deal',.6); if (g.n === 3) treat(); else if (g.n > 1 && g.n % 2 === 0) chat();
+    // bets
+    for (const i of seq) if (i) { g.bet[i] = per(i).tilt && last[i] < 0 ? 20 : pick(per(i).bets); if (per(i).tilt && last[i] < 0) say1(i,'tilt',.7); }
+    if (d) { const v = await ask('<span>ตาที่ '+g.n+' · '+P[d].n+'เป็นเจ้ามือ · วางเบี้ย</span>'+BETS.map(b => btn(b,b,b === 10)).join('')); if (!live()) return; g.bet[0] = +v || 10; }
+    else { await ask('<span>ตาที่ '+g.n+' · <b>คุณเป็นเจ้ามือ</b> เพื่อนวางแล้ว '+seq.map(i => P[i].n+' '+g.bet[i]).join(' · ')+'</span>'+btn(1,'แจกไพ่ ▶',1)); if (!live()) return; }
+    const chips = {}; for (const i of seq) { const c = chips[i] = chipStack(g.bet[i]); table.push(c); const to = betAt(i); c.position.copy(i ? SEATS[i].at(.4,0) : new THREE.Vector3(-.3,TOP,TR*.95)); slide(c, to, 0, 300); }
+    g.phase = 'deal'; render(); await wait(350);
+    for (let r = 0; r < 2; r++) for (const i of [...seq, d]) { await giveCard(i); if (!live()) return; }
+    await wait(500); if (!live()) return; g.phase = 'play';
+    const pokD = isPok(g.hands[d]);
+    for (const i of [...seq, d]) if (isPok(g.hands[i])) { reveal(i); flash((i ? P[i].n+' ' : 'คุณ ')+evalHand(g.hands[i]).name+'!'); if (!(evalHand(g.hands[i]).pts === 9 && danceOne(i, 4.2))) emote(i,'cheer',2.4); say1(i,'pok'); await wait(1300); if (!live()) return; }
+    if (!pokD) for (const i of [...seq, d]) { if (g.shown[i]) continue; g.turn = i; render();
+      if (!i) { const w = d || pick(BOTS.filter(b => !g.shown[b])); if (w && !g.shown[w]) claim(w, 0); const v = await ask('<span>ได้ <b>'+evalHand(g.hands[0]).name+'</b></span>'+btn('hit','จั่วอีกใบ',evalHand(g.hands[0]).pts < 5)+btn('stay','พอ',evalHand(g.hands[0]).pts >= 5)); if (!live()) return; if (v === 'hit') { await giveCard(0); if (!live()) return; flash(evalHand(g.hands[0]).name); await wait(700); } }
+      else { SEATS[i].ch.act('think', 1.4*PACE); await wait(1100*PACE); if (!live()) return; const h = wantsCard(g.hands[i], Math.random, per(i).brave); say1(i, h ? 'hit' : 'stay', .35); if (h) await giveCard(i); else await wait(250); }
+      if (!live()) return; }
+    g.turn = -1; await wait(400); if (!live()) return; for (const i of [...seq, d]) { if (!g.shown[i]) { if (i === d && !g.shown[d] && g.n-hyped > 2 && (Math.random() < .45 || g.n === HANDS)) { hyped = g.n; flash('เจ้ามือกำลังจะเปิดไพ่… ลุ้น! 🥁'); party(3.4, shuffle(seq.filter(b => b)).slice(0,3)); hype(); await wait(2600); if (!live()) return; } reveal(i); await wait(420*PACE); if (!live()) return; } }
+    await wait(700); if (!live()) return; g.phase = 'pay'; let dSum = 0;
+    let kind = 0; for (const i of seq) { const x = versus(g.hands[i], g.hands[d]); let v = x*g.bet[i]; if (v < 0 && isKid(i) && P[d].id === 'tontoey') { v = -Math.ceil(-v/2); kind = i; }   // ต้นเตยเป็นเจ้ามือ: คืนให้น้องครึ่งหนึ่ง
+       g.res[i] = v; g.tot[i] += v; g.tot[d] -= v; dSum -= v; const c = chips[i];
+      if (v > 0) { const w = chipStack(Math.min(200,v)); table.push(w); w.position.copy(d ? SEATS[d].at(.5,0) : new THREE.Vector3(0,TOP,TR*.9)); const to = betAt(i); to.x += .08; slide(w, to, 0, 420); }
+      if (v < 0) { const to = betAt(d); to.x += (i%3-1)*.072; to.z += (Math.floor(i/3)-1)*.072; slide(c, to, 0, 420); }
+      if (i) { if (v > 0) emote(i, x > 1 ? 'cheer' : 'laugh', 2.4); else if (v < 0) emote(i, x < -1 ? 'shock' : 'angry', 2.2); } }
+    g.res[d] = dSum; const big = ALL.filter(i => i && g.res[i]).sort((a,b) => Math.abs(g.res[b])-Math.abs(g.res[a]))[0]; const sad = shuffle(BOTS.filter(i => g.res[i] < 0));
+    if (kind) { hush(); banter([['tontoey','คืนให้'+P[kind].n+'ครึ่งหนึ่ง เก็บไว้กินข้าวนะ'],[P[kind].id,'ใจดีที่สุดในโรงซ่อม!']]); } else if (!(Math.random() < .6 && sad.some(consoleOrTease)) && big) say1(big, g.res[big] > 0 ? 'win' : 'lose', .8);
+    const me = g.res[0]; flash(me > 0 ? 'คุณได้ +'+me : me < 0 ? 'คุณเสีย '+me : 'คุณเจ๊า'); render();
+    await wait(900); if (!live()) return; await ask('<span>'+(me > 0 ? 'ได้ +'+me : me < 0 ? 'เสีย '+me : 'เจ๊า')+' · รวม <b>'+g.tot[0]+'</b></span>'+btn(1,g.n < HANDS ? 'ตาต่อไป ▶' : 'สรุปผล ▶',1)); if (!live()) return; }
+  finish(); }
+function finish(){ S.over = true; const r = ALL.slice().sort((a,b) => S.tot[b]-S.tot[a]), sg = v => (v > 0 ? '+' : '')+v; window.__done = S.tot.slice();
+  $('overc').innerHTML = '<h1>🏆 '+P[r[0]].n+'ชนะ<small>ครบ '+HANDS+' ตา · '+P[r[N-1]].n+'รับเวรล้างแก้ว</small></h1><table class="sc"><tr><td></td><td>เบี้ย</td><td>ได้/เสีย</td></tr>'+r.map(i => '<tr class="'+(i ? '' : 'me')+'"><td>'+P[i].n+'</td><td><b>'+S.tot[i]+'</b></td><td>'+sg(S.tot[i]-START)+'</td></tr>').join('')+'</table><div style="display:flex;gap:10px"><button class="btn go" id="again">เล่นใหม่</button><button class="btn" id="toMenu">เมนู</button></div>';
+  $('again').onclick = () => newGame(); $('toMenu').onclick = () => { $('over').hidden = true; $('menu').hidden = false; }; $('over').hidden = false;
+  cleanTable(); hush(); if (r[0]) say1(r[0],'end'); party(7, [r[0]]); if (r[N-1]) { say1(r[N-1],'last'); emote(r[N-1],'sick',6); } if (isKid(r[N-1])) talk('tontoey',P[r[N-1]].n+'วางแก้วไว้ เดี๋ยวต้นเตยช่วยล้าง'); else if (!r[N-1]) talk('tontoey','ล้างแก้วเสร็จแล้วไปกินข้าวกัน ต้นเตยเลี้ยง'); }
+function render(){ const g = S; if (!g) return;
+  for (const i of ALL) { const el = i ? SEATS[i].tag : $('me'), e = g.shown[i] ? evalHand(g.hands[i]).name : '', v = g.phase === 'pay' ? g.res[i] : null; el.classList.toggle('turn', g.turn === i);
+    el.innerHTML = (g.dealer === i ? '👑 ' : '')+P[i].n+' · <b>'+g.tot[i]+'</b>'+(i !== g.dealer && g.bet[i] ? ' · วาง '+g.bet[i] : '')+(e ? '<br>'+e : '')+(v != null ? ' <b style="color:'+(v > 0 ? '#7ddc7d' : v < 0 ? '#ff8a80' : '#fff')+'">'+(v > 0 ? '+' : '')+(v || 'เจ๊า')+'</b>' : ''); }
+  $('hand').innerHTML = g.shown[0] ? '' : g.hands[0].map(c => cardHTML(c)).join('');
+  $('hud').innerHTML = 'ตาที่ <b>'+g.n+'</b>/'+HANDS+'<br>เจ้ามือ: <b>'+P[g.dealer].n+'</b>'; }
+const shoeG = new THREE.Group(); for (let k = 0; k < 12; k++) { const m = cardMesh(null); m.scale.set(1.2,1,1.2); m.position.y = k*.0022; m.rotation.y = (k%3-1)*.01; shoeG.add(m); } shoeG.position.copy(shoe); shoeG.position.y = TOP+.002; scene.add(shoeG);
+
+// ================= LOOP =================
+function fit(){ cam.aspect = innerWidth/innerHeight; if (innerHeight > innerWidth*1.2) cam.setViewOffset(innerWidth, innerHeight, 0, innerHeight*.13, innerWidth, innerHeight); else cam.clearViewOffset(); const want = 84*Math.PI/180; cam.fov = Math.max(54, 2*Math.atan(Math.tan(want/2)/cam.aspect)*180/Math.PI); cam.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); }
+addEventListener('resize', fit); fit();
+const v = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qd = new THREE.Quaternion(), qi = new THREE.Quaternion(), eu = new THREE.Euler(), clock = new THREE.Clock(); let nextIdle = 8;
+const place = (el, x, y, ax, ay) => { const w = el.offsetWidth, h = el.offsetHeight; el.style.transform = 'translate('+Math.round(Math.max(6,Math.min(innerWidth-w-6,x-w*ax)))+'px,'+Math.round(Math.max(6,y-h*ay))+'px)'; };
+const scr = (x,y,z) => { v.set(x,y,z).project(cam); return [(v.x*.5+.5)*innerWidth, (-v.y*.5+.5)*innerHeight]; };
+renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.1, raw); now += Math.min(1, raw); const T = performance.now();
+  cam.position.set(CAM_POS.x+mx*.25, CAM_POS.y-my*.1, CAM_POS.z); cam.lookAt(CAM_LOOK.x+mx*.4, CAM_LOOK.y, CAM_LOOK.z); cam.updateMatrixWorld();
+  for (let i = tweens.length-1; i >= 0; i--) { const w = tweens[i], k = Math.min(1,(T-w.t0)/w.ms), e = 1-(1-k)**3; w.m.position.lerpVectors(w.a,w.b,e); w.m.position.y += Math.sin(Math.PI*k)*.06; w.m.rotation.y = w.ra+(w.rb-w.ra)*e; if (k >= 1) { tweens.splice(i,1); w.done && w.done(); } }
+  talkTick();
+  // card table manners: mostly eyes on the own hand, a glance at the trick or at whoever plays; now and then think or sip
+  if (now > nextIdle) { nextIdle = now+4+Math.random()*5; const i = 1+Math.floor(Math.random()*(N-1)), c = SEATS[i].ch; if (!c.busy && !c.S.act && speaker !== i && !(S && S.turn === i)) Math.random() < .55 ? c.drink() : c.act('think', 3.5+Math.random()*2); }
+  for (const m of trick3d) if (m.userData.held) m.position.copy(SEATS[m.userData.held].ch.tip(1));
+  for (const i of BOTS) { const s = SEATS[i];
+    if (now > (s.eye||0)) { s.eye = now+1.6+Math.random()*2.6; s.gz = Math.random() < .62 ? 0 : Math.random() < .6 ? 1 : 2; }
+    const f = speaker > 0 && speaker !== i ? speaker : S && !S.over && s.gz === 2 && S.turn !== i ? S.turn : -1, over = !S || S.over;
+    s.ch.look(f > 0 ? SEATS[f].ch.headWorld() : f === 0 || over && s.gz ? cam.position : s.gz === 1 ? v.set(0,TOP,TC).clone() : s.fanG.position); s.ch.update(dt);
+    place(s.tag, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); s.tag.style.visibility = speaker === i ? 'hidden' : ''; if (speaker === i) place(s.bub, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); }
+  squadTick(dt); renderer.render(scene, cam); });
+
+window.__game = { get S(){ return S; }, SEATS, P, newGame, renderer, scene, cam, SQUAD, party, hype, treat, claim, chat, talkQ, TALKS, CLAIM, PERSONA, here };
+document.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('go', +b.dataset.p === N); b.onclick = () => { QS.set('p', b.dataset.p); location.search = QS; }; }); $('who').textContent = 'โต๊ะนี้มี '+P.slice(1,N).map(p => p.n).join(' ')+' กับคุณ · ยืนเชียร์: '+SQUAD.map(i => P[i].n).join(' ');
+document.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => newGame(+b.dataset.n); });
+MUSIC.start('cards'); if (AUTO) newGame(+QS.get('n') || 1);
+</script>
+<!--phone--><a id="home" href="../../index.html">🏠 เกมอื่น ๆ</a><script>if (window.top !== window.self) document.getElementById('home').remove();</script><script>new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.getElementById('hand').offsetHeight+'px')).observe(document.getElementById('hand'));</script><!--/phone-->
+</body>
+</html>

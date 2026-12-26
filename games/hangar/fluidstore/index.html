@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตู้เก็บของเหลว · Fluid Store</title>
+<meta name="claude:search" content="A 3D minigame of an aircraft hangar fluid and chemical store. Players read each can's safety data card (hazard pictograms, PPE, spill action, expiry date) and drag oils, hydraulic fluids, solvents, aerosols and consumables onto the right shelf, into the flammables cabinet, or into the expired waste drum.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#15181c;font-family:system-ui,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif;color:#eef1f4;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:14px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#hud span{background:rgba(10,12,15,.72);border:1px solid #333a42;border-radius:8px;padding:6px 11px;font-size:15px}
+#hud b{color:#ffd23f}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);font-weight:800;font-size:19px;padding:9px 20px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.5);pointer-events:none;max-width:80vw;text-align:center}
+#toast.ok{background:#3fbf68;color:#06210f}#toast.bad{background:#e2463b;color:#fff}
+#sds{position:fixed;left:14px;top:62px;width:300px;background:#fbfbf7;color:#151515;border-radius:10px;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.55);pointer-events:none;font-size:14px;line-height:1.4}
+#sds .hd{background:#1f6f3f;color:#fff;font-size:11px;letter-spacing:1px;padding:4px 10px;font-weight:700}
+#sds .bd{padding:8px 11px 10px}
+#sds h2{margin:0;font-size:18px}#sds .ty{color:#555;font-size:13px;margin-bottom:6px}
+#sds .gh{display:flex;gap:4px;margin:4px 0 6px}#sds .gh img{width:40px;height:40px}
+#sds .r{margin-top:3px}#sds .r b{display:inline-block;min-width:62px;color:#1f6f3f}
+#sds .exp{margin-top:6px;font-weight:800;font-size:15px}#sds .exp.x{color:#d0251b}
+#sds .st{margin-top:6px;background:#fff3c4;border-radius:6px;padding:4px 8px;font-weight:700}
+#bub{position:fixed;right:12px;bottom:12px;flex-direction:row-reverse;display:flex;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(440px,60vw)}
+#bub img{height:130px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+#bub div{background:#fff;color:#111;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.45;margin-bottom:40px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#bub div b.n{display:block;font-size:12px;color:#c4161c}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,10,13,.72)}
+.card{background:#1d2228;border:1px solid #39424c;border-radius:14px;padding:22px 26px;max-width:640px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.card h1{margin:0 0 2px;font-size:28px}.card h1 small{display:block;font-size:14px;color:#9aa6b2;font-weight:400;margin-top:2px}
+.card h3{margin:16px 0 8px;font-size:15px;color:#ffd23f}
+.card p{margin:6px 0;color:#c9d1d9;line-height:1.55}
+button{background:#2a323b;color:#eef1f4;border:1px solid #47525e;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;text-align:left}
+button:hover{background:#34404b;border-color:#ffd23f}
+button small{display:block;color:#9aa6b2;font-size:13px;margin-top:2px}
+.diff{display:flex;gap:8px}.diff button{flex:1;text-align:center}
+.diff button.on{background:#ffd23f;color:#111;border-color:#ffd23f}.diff button.on small{color:#333}
+.go{width:100%;margin-top:16px;font-size:20px;font-weight:800;text-align:center;background:#1f6f3f;border-color:#3fbf68}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px;color:#c9d1d9}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;grid-template-columns:120px 1fr 44px;gap:6px 10px;align-items:center;margin:12px 0;font-size:15px}
+.bar{height:10px;background:#333a42;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#4cc36b}
+.stars{font-size:34px;color:#ffd23f;letter-spacing:4px}
+.row{display:flex;gap:8px;margin-top:14px}.row button{flex:1;text-align:center;font-weight:700}
+.keys{color:#9aa6b2;font-size:13px;margin-top:12px;line-height:1.6}
+.lessons{font-size:14px;color:#c9d1d9;margin:8px 0 0;padding-left:18px;line-height:1.5}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden></div>
+<div id="toast" hidden></div>
+<div id="sds" hidden></div>
+<div id="bub" hidden><img alt=""><div></div></div>
+
+<div class="ov" id="menu">
+  <div class="card">
+    <h1>ตู้เก็บของเหลว <small>Fluid &amp; Chemical Store · มินิเกม Workshop Boy</small></h1>
+    <p>ของมาส่งกองอยู่หน้าตู้ ชี้ที่ขวดเพื่ออ่านการ์ด SDS แล้วลากไปเก็บให้ถูกที่ ของที่เลยวันหมดอายุต้องทิ้งลงถังแดง</p>
+    <div class="legend">
+      <span><i style="background:#8a9096"></i>ชั้นบน · ถาดน็อต แหวน ลวด ผ้า ถุงมือ</span>
+      <span><i style="background:#f2b81c"></i>ตู้เหลือง · ของไวไฟ ตัวทำละลาย สเปรย์</span>
+      <span><i style="background:#3d7bd9"></i>ชั้นกลาง · น้ำมันเครื่อง จาระบี</span>
+      <span><i style="background:#d0251b"></i>ถังแดง · ของหมดอายุ</span>
+      <span><i style="background:linear-gradient(90deg,#c4161c 50%,#9b2fae 50%)"></i>ชั้นล่าง · ไฮดรอลิกแดง | ม่วง ห้ามปน</span>
+    </div>
+    <h3>ความยาก</h3>
+    <div class="diff" id="diff">
+      <button data-d="training" class="on">Training<small>การ์ดบอกที่เก็บ ช่องเรืองแสง</small></button>
+      <button data-d="normal">Normal<small>อ่านการ์ดเอง ดูวันหมดอายุเอง</small></button>
+      <button data-d="expert">Expert<small>ของเยอะขึ้น จับเวลา 90 วินาที</small></button>
+    </div>
+    <button class="go" id="go">เริ่มเก็บของ</button>
+    <div class="keys">ลากด้วยเมาส์ซ้าย · ชี้ที่ขวดเพื่ออ่าน SDS · Esc = กลับเมนู<br><span id="best"></span></div>
+  </div>
+</div>
+<div class="ov" id="end" hidden><div class="card" id="endBody"></div></div>
+
+<script src="../assets/three.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ============================================================= sound
+const SFX = (() => {
+  let ac = null; const ctx = () => ac || (ac = new (window.AudioContext || window.webkitAudioContext)());
+  function tone(f, d, type = 'sine', v = .15, f2) { try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + d); g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d); } catch (_) {} }
+  function noise(d, v = .2, hp = 3000) { try { const a = ctx(), b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3;
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v; s.buffer = b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); } catch (_) {} }
+  return {
+    pick() { tone(520, .06, 'triangle', .06); },
+    place() { noise(.06, .25, 700); tone(160, .09, 'sine', .14); },
+    bin() { noise(.18, .2, 1500); },
+    drum() { tone(90, .35, 'sine', .25, 60); noise(.12, .2, 400); },
+    bad() { tone(160, .25, 'square', .07, 110); },
+    ok() { tone(880, .12, 'triangle', .1); setTimeout(() => tone(1320, .18, 'triangle', .1), 90); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .1), i * 110)); },
+  };
+})();
+
+// ============================================================= renderer / scene  (units: inches)
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1f24);
+const camera = new THREE.PerspectiveCamera(34, 1, 1, 600);
+scene.add(new THREE.HemisphereLight(0xe8eef5, 0x3a332c, .6));
+const key = new THREE.DirectionalLight(0xffffff, .95); key.position.set(-30, 90, 80); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -60, right: 60, top: 80, bottom: -20, near: 10, far: 260 }); key.shadow.bias = -.0006; scene.add(key);
+const fill = new THREE.DirectionalLight(0xfff0e0, .35); fill.position.set(50, 40, 90); scene.add(fill);
+const envTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#f4f6f8'); gr.addColorStop(.45, '#9aa3ad'); gr.addColorStop(.55, '#4a4f55'); gr.addColorStop(1, '#141618');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(20 + i * 84, 30, 46, 54);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; return t; })();
+const ENV = new THREE.PMREMGenerator(renderer).fromEquirectangular(envTex).texture;
+const SM = (hex, o = {}) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: hex, roughness: .8 }, o)); m.color.convertSRGBToLinear(); return m; };
+const M = {
+  tin: SM(0xd5d9dd, { metalness: .9, roughness: .3, envMap: ENV }),
+  steel: SM(0x7d848b, { metalness: .6, roughness: .45, envMap: ENV }),
+  shelf: SM(0x8a9096, { metalness: .35, roughness: .55, envMap: ENV, envMapIntensity: .5 }),
+  yellow: SM(0xf2b81c, { metalness: .2, roughness: .45, envMap: ENV, envMapIntensity: .4 }),
+  red: SM(0xc4161c, { metalness: .25, roughness: .45, envMap: ENV, envMapIntensity: .4 }),
+  black: SM(0x1c1d1f, { roughness: .6 }),
+  white: SM(0xf2f2ee, { roughness: .45 }),
+  hdpe: SM(0xeeeeea, { roughness: .5 }),
+  wall: SM(0xc9ccc8, { roughness: .95 }),
+  floor: SM(0x7b7f80, { roughness: .8 }),
+  cardboard: SM(0xb98a55, { roughness: .9 }),
+  clear: new THREE.MeshStandardMaterial({ color: 0xdfeaf0, transparent: true, opacity: .32, roughness: .1, metalness: 0, depthWrite: false }),
+};
+function box(w, h, d, m, x, y, z, parent = scene) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+function cyl(r, h, m, x, y, z, parent, seg = 32, r2) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, h, seg), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
+function signMesh(w, h, draw, pxPerIn = 40) { const t = canvasTex(Math.round(w * pxPerIn), Math.round(h * pxPerIn), draw); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); }
+function fitText(g, txt, x, y, maxW, size, weight = 800, font = 'Arial') { let s = size; do { g.font = `${weight} ${s}px ${font}`; s -= 2; } while (g.measureText(txt).width > maxW && s > 8); g.fillText(txt, x, y); }
+
+// ============================================================= GHS pictograms (simplified, drawn in canvas)
+function drawGHS(g, kind, cx, cy, R) {
+  g.save(); g.translate(cx, cy); g.beginPath(); g.moveTo(0, -R); g.lineTo(R, 0); g.lineTo(0, R); g.lineTo(-R, 0); g.closePath();
+  g.fillStyle = '#fff'; g.fill(); g.lineWidth = R * .13; g.strokeStyle = '#d0251b'; g.stroke(); g.fillStyle = '#111'; const s = R / 50;
+  if (kind === 'flame') { g.beginPath(); g.moveTo(-18 * s, 24 * s); g.bezierCurveTo(-30 * s, 0, -8 * s, -6 * s, -6 * s, -30 * s); g.bezierCurveTo(4 * s, -14 * s, 10 * s, -18 * s, 8 * s, -32 * s); g.bezierCurveTo(26 * s, -10 * s, 30 * s, 10 * s, 18 * s, 24 * s); g.closePath(); g.fill(); g.fillRect(-24 * s, 27 * s, 48 * s, 5 * s); }
+  else if (kind === 'excl') { g.fillRect(-5 * s, -28 * s, 10 * s, 36 * s); g.beginPath(); g.arc(0, 20 * s, 6 * s, 0, 7); g.fill(); }
+  else if (kind === 'health') { g.beginPath(); g.arc(0, -18 * s, 9 * s, 0, 7); g.fill(); g.beginPath(); g.moveTo(-20 * s, 30 * s); g.lineTo(-18 * s, -2 * s); g.quadraticCurveTo(0, -12 * s, 18 * s, -2 * s); g.lineTo(20 * s, 30 * s); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 4 * s : 10 * s; g.lineTo(Math.cos(a) * r, 10 * s + Math.sin(a) * r); } g.fill(); }
+  else if (kind === 'env') { g.fillRect(-26 * s, 22 * s, 52 * s, 4 * s); g.beginPath(); g.ellipse(8 * s, 12 * s, 12 * s, 6 * s, 0, 0, 7); g.fill(); g.fillRect(-16 * s, -24 * s, 4 * s, 44 * s); g.beginPath(); g.moveTo(-14 * s, -26 * s); g.lineTo(-26 * s, -6 * s); g.lineTo(-2 * s, -6 * s); g.fill(); }
+  g.restore(); }
+const GHS_URL = {}; for (const k of ['flame', 'excl', 'health', 'env']) { const c = document.createElement('canvas'); c.width = c.height = 120; drawGHS(c.getContext('2d'), k, 60, 60, 54); GHS_URL[k] = c.toDataURL(); }
+const GHS_NAME = { flame: 'ไวไฟ', excl: 'ระคายเคือง', health: 'อันตรายต่อสุขภาพ', env: 'อันตรายต่อสิ่งแวดล้อม' };
+
+// ============================================================= in-game date + expiry
+const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MON_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const addMonths = n => { const d = new Date(TODAY); d.setDate(1); d.setMonth(d.getMonth() + n); d.setMonth(d.getMonth() + 1, 0); return d; };   // last day of that month
+const expTxt = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+
+// ============================================================= product catalogue (parody brands: close enough to guess, never the real mark)
+// zone: lube | hydR | hydP | flam | bin:<id>   model: can | bottle | aerosol | tube | jug | bag | spool | rags | gloves
+const PRODUCTS = [
+  { id: 'to2380', model: 'can', zone: 'lube', brand: 'WESTMAN', name: 'TURBO OIL 2380', short: 'Turbo Oil 2380', bg: '#e9ecee', band: '#2f9e44', type: 'น้ำมันเครื่องยนต์เทอร์ไบน์ (สังเคราะห์)', ghs: ['excl'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ซับด้วยแผ่นซับน้ำมัน ห้ามล้างลงท่อ', shelf: 24 },
+  { id: 'to2197', model: 'can', zone: 'lube', brand: 'WESTMAN', name: 'TURBO OIL 2197', short: 'Turbo Oil 2197', bg: '#e9ecee', band: '#1f4fbf', type: 'น้ำมันเครื่องยนต์เทอร์ไบน์ (สังเคราะห์)', ghs: ['excl'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ซับด้วยแผ่นซับน้ำมัน ห้ามล้างลงท่อ', shelf: 24 },
+  { id: 'jet2', model: 'can', zone: 'lube', brand: 'MOBEL', name: 'JET OIL II', short: 'Jet Oil II', bg: '#1d3f8f', band: '#d0251b', fg: '#fff', type: 'น้ำมันเครื่องยนต์เจ็ท', ghs: ['excl'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ซับด้วยแผ่นซับน้ำมัน', shelf: 36 },
+  { id: 'w100', model: 'bottle', zone: 'lube', brand: 'AIROSHELL', name: 'OIL W100 PLUS', short: 'Oil W100 Plus', bg: '#f6d21c', band: '#d0251b', type: 'น้ำมันเครื่องยนต์ลูกสูบ SAE 50', ghs: [], ppe: 'ถุงมือ', spill: 'ซับด้วยแผ่นซับน้ำมัน', shelf: 60 },
+  { id: 'xc2050', model: 'bottle', zone: 'lube', brand: 'PHILLUPS 77', name: 'X/C 20W-50', short: 'X/C 20W-50', bg: '#2b2b2b', band: '#e8501b', fg: '#fff', type: 'น้ำมันเครื่องยนต์ลูกสูบ multigrade', ghs: [], ppe: 'ถุงมือ', spill: 'ซับด้วยแผ่นซับน้ำมัน', shelf: 60 },
+  { id: 'g33', model: 'tube', zone: 'lube', brand: 'AIROSHELL', name: 'GREASE 33', short: 'Grease 33', bg: '#f6d21c', band: '#d0251b', type: 'จาระบีอเนกประสงค์ (โครงลำตัว)', ghs: [], ppe: 'ถุงมือ', spill: 'เช็ดออกด้วยผ้า', shelf: 36 },
+  { id: 'f41', model: 'can', zone: 'hydR', brand: 'AIROSHELL', name: 'FLUID 41', short: 'Fluid 41 (สีแดง)', bg: '#f6d21c', band: '#c4161c', type: 'น้ำมันไฮดรอลิกแร่ สีแดง MIL-PRF-5606', ghs: ['health'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ซับด้วยแผ่นซับน้ำมัน ระวังพื้นลื่น', shelf: 60, note: 'ห้ามปนกับไฮดรอลิกม่วงเด็ดขาด' },
+  { id: 'r756', model: 'can', zone: 'hydR', brand: 'ROYKO', name: '756 HYDRAULIC', short: 'Royko 756 (สีแดง)', bg: '#f2f2ee', band: '#c4161c', type: 'น้ำมันไฮดรอลิกแร่ สีแดง MIL-PRF-5606', ghs: ['health'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ซับด้วยแผ่นซับน้ำมัน ระวังพื้นลื่น', shelf: 60, note: 'ห้ามปนกับไฮดรอลิกม่วงเด็ดขาด' },
+  { id: 'ld4', model: 'can', zone: 'hydP', brand: 'SKYDRAL', name: 'LD-4', short: 'Skydral LD-4 (สีม่วง)', bg: '#a3248f', band: '#ffffff', fg: '#fff', type: 'ไฮดรอลิกฟอสเฟตเอสเทอร์ สีม่วง', ghs: ['excl', 'health'], ppe: 'ถุงมือบิวทิล แว่นครอบตา', spill: 'ซับทันที กัดสีและซีลยางธรรมดา', shelf: 60, note: 'ระคายตามาก ห้ามปนกับไฮดรอลิกแดง' },
+  { id: '500b4', model: 'can', zone: 'hydP', brand: 'SKYDRAL', name: '500B-4', short: 'Skydral 500B-4 (สีม่วง)', bg: '#a3248f', band: '#ffffff', fg: '#fff', type: 'ไฮดรอลิกฟอสเฟตเอสเทอร์ สีม่วง', ghs: ['excl', 'health'], ppe: 'ถุงมือบิวทิล แว่นครอบตา', spill: 'ซับทันที กัดสีและซีลยางธรรมดา', shelf: 60, note: 'ระคายตามาก ห้ามปนกับไฮดรอลิกแดง' },
+  { id: 'pe5', model: 'can', zone: 'hydP', brand: 'SKYDRAL', name: 'PE-5', short: 'Skydral PE-5 (สีม่วง)', bg: '#a3248f', band: '#ffffff', fg: '#fff', type: 'ไฮดรอลิกฟอสเฟตเอสเทอร์ สีม่วง', ghs: ['excl', 'health'], ppe: 'ถุงมือบิวทิล แว่นครอบตา', spill: 'ซับทันที กัดสีและซีลยางธรรมดา', shelf: 60, note: 'ระคายตามาก ห้ามปนกับไฮดรอลิกแดง' },
+  { id: 'skyk', model: 'bottle', zone: 'flam', brand: 'SKYKLEAN', name: 'AVIATION SOLVENT', short: 'SkyKlean solvent', bg: '#e9f6ff', band: '#1b8ad8', type: 'ตัวทำละลายทำความสะอาด', ghs: ['flame', 'excl'], ppe: 'ถุงมือไนไตรล์ แว่นตา ที่อากาศถ่ายเท', spill: 'ดับไฟทุกจุด ระบายอากาศ ซับแล้วใส่ถังปิดฝา', shelf: 36 },
+  { id: 'mek', model: 'jug', zone: 'flam', brand: 'KLEEN-ALL', name: 'MEK', short: 'MEK (เมทิลเอทิลคีโตน)', bg: '#f2f2ee', band: '#d0251b', type: 'ตัวทำละลายแรง ไวไฟมาก', ghs: ['flame', 'excl'], ppe: 'ถุงมือบิวทิล แว่นตา หน้ากาก', spill: 'ห้ามมีประกายไฟ ระบายอากาศ ซับแล้วใส่ถังปิดฝา', shelf: 36 },
+  { id: 'ipa', model: 'bottle', zone: 'flam', brand: 'PURE-LAB', name: 'IPA 99%', short: 'IPA 99% (แอลกอฮอล์)', bg: '#ffffff', band: '#6c3fc4', type: 'ไอโซโพรพิลแอลกอฮอล์', ghs: ['flame', 'excl'], ppe: 'ถุงมือไนไตรล์ แว่นตา', spill: 'ห้ามมีประกายไฟ ระบายอากาศ ซับ', shelf: 36 },
+  { id: 'acf', model: 'aerosol', zone: 'flam', brand: 'ACF-55', name: 'CORROSION BLOCK', short: 'ACF-55 สเปรย์กันสนิม', bg: '#16365f', band: '#f2b81c', fg: '#fff', type: 'สเปรย์กันการกัดกร่อน', ghs: ['flame', 'excl'], ppe: 'ถุงมือ แว่นตา ที่อากาศถ่ายเท', spill: 'กระป๋องอัดแรงดัน ห้ามโดนความร้อน', shelf: 36 },
+  { id: 'lps3', model: 'aerosol', zone: 'flam', brand: 'LPZ', name: 'LPZ-3', short: 'LPZ-3 สเปรย์กันสนิม', bg: '#f2f2ee', band: '#1d5fbf', type: 'สเปรย์เคลือบกันสนิมระยะยาว', ghs: ['flame', 'excl'], ppe: 'ถุงมือ แว่นตา', spill: 'กระป๋องอัดแรงดัน ห้ามโดนความร้อน', shelf: 36 },
+  { id: 'primer', model: 'aerosol', zone: 'flam', brand: 'AERO-COAT', name: 'EPOXY PRIMER', short: 'สเปรย์รองพื้นอีพ็อกซี', bg: '#3f6b3a', band: '#f2f2ee', fg: '#fff', type: 'สีรองพื้นกันกร่อน', ghs: ['flame', 'health'], ppe: 'ถุงมือ หน้ากากกันไอระเหย', spill: 'ระบายอากาศ ห้ามมีประกายไฟ', shelf: 24 },
+  { id: 'nuts', model: 'bag', zone: 'bin:nuts', brand: 'AN365-428', name: 'NUTS', short: 'ถุงน็อตล็อก AN365', type: 'น็อตล็อกไนลอน', consum: true, fill: 'nut' },
+  { id: 'wash', model: 'bag', zone: 'bin:wash', brand: 'AN960-416', name: 'WASHERS', short: 'ถุงแหวนรอง AN960', type: 'แหวนรองแบน', consum: true, fill: 'washer' },
+  { id: 'wire', model: 'spool', zone: 'bin:wire', short: 'ลวดล็อก .032"', type: 'ลวดล็อกสเตนเลส (safety wire)', consum: true },
+  { id: 'rags', model: 'rags', zone: 'bin:rags', short: 'ผ้าเช็ดไม่มีขุย', type: 'ผ้าเช็ดงาน (lint-free)', consum: true },
+  { id: 'glov', model: 'gloves', zone: 'bin:glov', short: 'ถุงมือไนไตรล์', type: 'ถุงมือไนไตรล์ใช้แล้วทิ้ง', consum: true },
+];
+const ZONE_NAME = { lube: 'ชั้นน้ำมันเครื่อง / จาระบี', hydR: 'ชั้นไฮดรอลิกแดง (แร่)', hydP: 'ชั้นไฮดรอลิกม่วง (ฟอสเฟต)', flam: 'ตู้เหลืองเก็บของไวไฟ', waste: 'ถังแดงของหมดอายุ', 'bin:nuts': 'ถาด NUTS', 'bin:wash': 'ถาด WASHERS', 'bin:wire': 'ถาด SAFETY WIRE', 'bin:rags': 'ถาด RAGS', 'bin:glov': 'ถาด GLOVES' };
+
+// ============================================================= label art
+function labelCanvas(p, exp) {
+  return (g, W, H) => {
+    g.fillStyle = p.bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = p.band; g.fillRect(0, H * .52, W, H * .26);
+    const fg = p.fg || '#111'; g.textAlign = 'center'; g.fillStyle = fg;
+    fitText(g, p.brand, W / 2, H * .2, W * .5, H * .14, 900);
+    g.fillStyle = p.band === '#ffffff' ? '#a3248f' : '#fff';
+    const big = p.name.split(' ');
+    fitText(g, p.name, W / 2, H * .7, W * .44, H * .2, 900);
+    g.fillStyle = fg; g.font = `600 ${H * .065 | 0}px Arial`; g.fillText(p.model === 'aerosol' ? 'NET 11 OZ' : p.model === 'jug' ? '1 US GALLON' : '946 ml / 1 US QUART', W / 2, H * .9);
+    g.fillText('EXP ' + expTxt(exp), W / 2, H * .44);
+    p.ghs.forEach((k, i) => drawGHS(g, k, W * .3 - i * H * .17, H * .3, H * .075));
+    g.textAlign = 'left'; };
+}
+
+// ============================================================= product models (base y=0, front = +Z)
+const labelMat = (p, exp, w, h, ofs = true) => { const t = canvasTex(1024, Math.round(1024 * h / w), labelCanvas(p, exp)); if (ofs) { t.wrapS = THREE.RepeatWrapping; t.offset.x = .5; } return new THREE.MeshStandardMaterial({ map: t, roughness: .45, metalness: .1 }); };
+function buildCan(p, exp) { const g = new THREE.Group(), r = 2.0, h = 4.9;
+  cyl(r, h - .2, M.tin, 0, h / 2, 0, g, 40);
+  for (const y of [.1, h - .1]) cyl(r + .05, .2, M.tin, 0, y, 0, g, 40);
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(r + .02, r + .02, h - .7, 48, 1, true), labelMat(p, exp, 2 * Math.PI * r, h - .7)); lab.position.y = h / 2; g.add(lab);
+  return { g, w: 4.2, h, d: 4.2 }; }
+function buildBottle(p, exp) { const g = new THREE.Group(), pts = [[0, 0], [1.75, 0], [1.85, .2], [1.85, 5.2], [1.4, 6.2], [.7, 6.6], [.7, 7.0], [0, 7.0]].map(a => new THREE.Vector2(a[0], a[1]));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), p.id === 'xc2050' ? SM(0x2b2b2b, { roughness: .45 }) : M.hdpe); body.castShadow = true; g.add(body);
+  cyl(.78, .7, SM(new THREE.Color(p.band).getHex(), { roughness: .5 }), 0, 7.3, 0, g, 24);
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(1.87, 1.87, 4.2, 48, 1, true, -Math.PI * .45, Math.PI * .9), labelMat(p, exp, 2 * Math.PI * 1.87 * .45, 4.2, false)); lab.position.y = 2.8; g.add(lab);
+  return { g, w: 3.8, h: 7.7, d: 3.8 }; }
+function buildAerosol(p, exp) { const g = new THREE.Group(), r = 1.3;
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 6.2, 36), [labelMat(p, exp, 2 * Math.PI * r, 6.2), M.tin, M.tin]); lab.position.y = 3.2; lab.castShadow = true; g.add(lab);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.tin); dome.scale.y = .45; dome.position.y = 6.3; g.add(dome);
+  cyl(r * .95, 1.4, SM(new THREE.Color(p.band).getHex(), { roughness: .4 }), 0, 7.4, 0, g, 28, r * .82);
+  return { g, w: 2.8, h: 8.1, d: 2.8 }; }
+function buildTube(p, exp) { const g = new THREE.Group(), r = 1.0;
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 8.4, 30), [labelMat(p, exp, 2 * Math.PI * r, 8.4), M.tin, M.tin]); lab.position.y = 4.3; lab.castShadow = true; g.add(lab);
+  cyl(.35, .7, M.tin, 0, 8.8, 0, g, 16, .2);
+  return { g, w: 2.2, h: 9.2, d: 2.2 }; }
+function buildJug(p, exp) { const g = new THREE.Group(), w = 4.6, h = 9.2, d = 3.0;
+  box(w, h, d, M.tin, 0, h / 2, 0, g); box(w + .1, .25, d + .1, M.tin, 0, h - .1, 0, g);
+  cyl(.55, .9, M.red, w / 2 - .9, h + .4, 0, g, 20);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(.8, .15, 8, 16, Math.PI), M.tin); handle.position.set(-.6, h, 0); g.add(handle);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(w - .5, h - 2), labelMat(p, exp, w - .5, h - 2, false)); lab.position.set(0, h / 2, d / 2 + .01); g.add(lab);
+  return { g, w: w + .2, h: h + .9, d }; }
+function bagLabel(top, bot) { return (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.textAlign = 'center'; fitText(g, top, W / 2, H * .45, W * .9, H * .36, 900); g.font = `700 ${H * .24 | 0}px Arial`; g.fillText(bot, W / 2, H * .85); }; }
+function buildBag(p) { const g = new THREE.Group(), w = 4.4, h = 5.2, d = 1.2;
+  const inner = new THREE.Group(); g.add(inner);
+  for (let i = 0; i < 26; i++) { const o = p.fill === 'nut' ? new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .26, 6), M.tin) : new THREE.Mesh(new THREE.TorusGeometry(.26, .09, 6, 14), M.tin);
+    o.position.set(rnd(-1.8, 1.8), rnd(.4, 2.6), rnd(-.3, .3)); o.rotation.set(rnd(0, 3), rnd(0, 3), 0); inner.add(o); }
+  const bag = box(w, h, d, M.clear, 0, h / 2, 0, g); bag.castShadow = false;
+  box(w, .3, d + .05, SM(0x2f6fd0), 0, h - .3, 0, g);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.3), new THREE.MeshStandardMaterial({ map: canvasTex(320, 130, bagLabel(p.brand, p.name)) })); lab.position.set(0, 3.6, d / 2 + .02); g.add(lab);
+  return { g, w: w + .2, h, d }; }
+function buildSpool() { const g = new THREE.Group();
+  const t = canvasTex(64, 64, (c, W, H) => { c.fillStyle = '#9aa1a8'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d9dee2'; c.lineWidth = 2; for (let y = 0; y < H; y += 4) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y + 2); c.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 6);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.6, 32), new THREE.MeshStandardMaterial({ map: t, metalness: .8, roughness: .3, envMap: ENV })); core.rotation.x = Math.PI / 2; core.position.y = 2; g.add(core);
+  for (const z of [-.85, .85]) { const f = cyl(2, .14, M.black, 0, 2, z, g, 32); f.rotation.x = Math.PI / 2; }
+  const lab = new THREE.Mesh(new THREE.CircleGeometry(.9, 24), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (c, W, H) => { c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(64, 64, 64, 0, 7); c.fill(); c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '900 34px Arial'; c.fillText('.032"', 64, 60); c.font = '700 20px Arial'; c.fillText('MS20995', 64, 88); }) }));
+  lab.position.set(0, 2, .93); g.add(lab);
+  return { g, w: 4.2, h: 4, d: 1.9 }; }
+function buildRags() { const g = new THREE.Group(), m = SM(0x5aa6e0, { roughness: 1 });
+  for (let i = 0; i < 3; i++) { const geo = new THREE.SphereGeometry(1.6, 18, 12), pa = geo.attributes.position; for (let k = 0; k < pa.count; k++) { const f = 1 + Math.sin(pa.getX(k) * 4 + i) * .08 + Math.cos(pa.getZ(k) * 5) * .07; pa.setXYZ(k, pa.getX(k) * f, pa.getY(k) * .55 * f, pa.getZ(k) * f); }
+    geo.computeVertexNormals(); const o = new THREE.Mesh(geo, m); o.position.set((i - 1) * .5, .8 + i * .75, (i - 1) * .2); o.castShadow = true; g.add(o); }
+  return { g, w: 4, h: 3.2, d: 3.4 }; }
+function buildGloves() { const g = new THREE.Group(), w = 5, h = 2.8, d = 3.2;
+  const lab = canvasTex(500, 280, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#2f6fd0'; c.fillRect(0, H * .6, W, H * .4); c.fillStyle = '#123'; c.font = '900 64px Arial'; c.textAlign = 'center'; c.fillText('NITRILE', W / 2, H * .3); c.font = '800 46px Arial'; c.fillText('GLOVES · L', W / 2, H * .52); c.fillStyle = '#fff'; c.font = '700 40px Arial'; c.fillText('100 PCS', W / 2, H * .88); });
+  const mats = [M.white, M.white, SM(0x2f6fd0), M.white, new THREE.MeshStandardMaterial({ map: lab, roughness: .6 }), M.white];
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); b.position.y = h / 2; b.castShadow = true; g.add(b);
+  const tuft = new THREE.Mesh(new THREE.SphereGeometry(.8, 12, 8), SM(0x6aa8ff)); tuft.scale.set(1.2, .5, .6); tuft.position.y = h; g.add(tuft);
+  return { g, w: w + .2, h, d }; }
+const BUILD = { can: buildCan, bottle: buildBottle, aerosol: buildAerosol, tube: buildTube, jug: buildJug, bag: buildBag, spool: buildSpool, rags: buildRags, gloves: buildGloves };
+
+// ============================================================= store furniture
+const SH = { x0: -40, x1: 0, d: 14, levels: [0, 4, 21, 38, 55, 70] };   // steel shelf: board heights
+const CAB = { x0: 5, x1: 27, h: 44, d: 17, shelves: [2, 16, 30] };
+const DRUM = { x: 34, r: 6.2, h: 24 };
+const ZONES = {};   // id -> { rect:[x0,y0,x1,y1] (front face), slots:[], next, mesh(invisible hit plane), glow }
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .38, depthWrite: false });
+const hoverMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .12, depthWrite: false });
+function addZone(id, x0, y0, x1, y1, z, slots) {
+  const w = x1 - x0, h = y1 - y0, hit = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hitMat); hit.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); hit.userData.zone = id; scene.add(hit);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowMat); glow.position.copy(hit.position); glow.position.z += .05; glow.visible = false; scene.add(glow);
+  const hov = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hoverMat); hov.position.copy(glow.position); hov.visible = false; scene.add(hov);
+  ZONES[id] = { id, rect: [x0, y0, x1, y1], hit, glow, hov, slots: slots || [], used: 0, xcur: null }; }
+function shelfLabel(txt, sub, w, col, x, y, z, fg = '#fff') { const s = signMesh(w, 1.9, (g, W, H) => { g.fillStyle = col; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; fitText(g, txt, W / 2, H * .55, W * .94, H * .5, 900); g.font = `700 ${H * .26 | 0}px Arial`; g.fillText(sub, W / 2, H * .88); }, 60); s.position.set(x, y, z); scene.add(s); return s; }
+const BINS = [['nuts', 'NUTS'], ['wash', 'WASHERS'], ['wire', 'SAFETY WIRE'], ['rags', 'RAGS'], ['glov', 'GLOVES']];
+const BINFILL = {};
+function buildStore() {
+  // room
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), M.floor); fl.rotation.x = -Math.PI / 2; fl.position.z = 40; fl.receiveShadow = true; scene.add(fl);
+  const wl = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), M.wall); wl.position.set(0, 100, -SH.d - .5); wl.receiveShadow = true; scene.add(wl);
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(400, 6), SM(0x2c5f8a)); stripe.position.set(0, 3, -SH.d - .45); scene.add(stripe);
+  const tape = (x0, z0, x1, z1) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .9), SM(0xf2c21c)); t.rotation.x = -Math.PI / 2; t.position.set((x0 + x1) / 2, .02, z0); scene.add(t); };
+  tape(-44, 8, 44, 8); tape(-44, 30, 44, 30);
+  const fz = new THREE.Mesh(new THREE.PlaneGeometry(30, 3), new THREE.MeshBasicMaterial({ map: canvasTex(900, 90, (g, W, H) => { g.fillStyle = '#f2c21c'; g.textAlign = 'center'; g.font = '900 60px Arial'; g.fillText('INCOMING · ของรอเก็บ', W / 2, 66); }), transparent: true }));
+  fz.rotation.x = -Math.PI / 2; fz.position.set(-3, .03, 32.6); scene.add(fz);
+  // steel shelf
+  const { x0, x1, d } = SH, cx = (x0 + x1) / 2, W = x1 - x0;
+  for (const x of [x0, x1]) for (const z of [-d + .6, -.6]) box(1.2, 72, 1.2, M.shelf, x, 36, z);
+  box(W, 72, .2, SM(0x6f757b), cx, 36, -d + .1);
+  for (const y of SH.levels.slice(1)) { box(W + 1, .5, d, M.shelf, cx, y, -d / 2); box(W + 1, 1.4, .25, M.shelf, cx, y - .45, .1); }
+  // top: consumables bins
+  BINS.forEach(([id, name], i) => { const bw = W / 5 - .8, bx = x0 + .4 + (i + .5) * (W / 5), by = SH.levels[4] + .25;
+    const bin = new THREE.Group(); bin.position.set(bx, by, -d / 2 + 1); scene.add(bin);
+    const bm = SM(0xdfe6ea, { roughness: .3, transparent: true, opacity: .55 });
+    box(bw, .2, 11, bm, 0, .1, 0, bin); box(.2, 7, 11, bm, -bw / 2, 3.5, 0, bin); box(.2, 7, 11, bm, bw / 2, 3.5, 0, bin); box(bw, 7, .2, bm, 0, 3.5, -5.5, bin);
+    const fr = new THREE.Mesh(new THREE.PlaneGeometry(bw, 4), bm); fr.position.set(0, 2, 5.5); bin.add(fr);
+    const lab = signMesh(bw * .78, 1.4, (g, Wd, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, Wd, H); g.strokeStyle = '#222'; g.lineWidth = 4; g.strokeRect(2, 2, Wd - 4, H - 4); g.fillStyle = '#111'; g.textAlign = 'center'; fitText(g, name, Wd / 2, H * .72, Wd * .9, H * .62, 900); }, 60);
+    lab.position.set(0, 2.3, 5.56); bin.add(lab);
+    const fill = new THREE.Mesh(new THREE.BoxGeometry(bw - .6, 1, 10), id === 'rags' ? SM(0x5aa6e0, { roughness: 1 }) : id === 'glov' ? SM(0x6aa8ff, { roughness: .9 }) : SM(0xb7bcc2, { metalness: .7, roughness: .4, envMap: ENV }));
+    fill.position.y = .2; fill.scale.y = .4; fill.userData.base = .4; bin.add(fill); BINFILL[id] = fill;
+    const z0 = bin.position.z + 5.6; addZone('bin:' + id, bx - bw / 2, by, bx + bw / 2, by + 7.5, z0, [[bx, by + 1, bin.position.z]]); });
+  // lubricants shelf
+  shelfLabel('LUBRICANTS · น้ำมันเครื่อง จาระบี', 'ENGINE OIL · TURBINE OIL · GREASE', 22, '#2c5f8a', cx, SH.levels[3] - .5, .3);
+  addZone('lube', x0, SH.levels[3], x1, SH.levels[4] - 1, .4);
+  // hydraulic shelf split
+  const mid = cx; box(.3, 16.5, d, SM(0xffd23f), mid, SH.levels[2] + 8.3, -d / 2);
+  shelfLabel('HYD · แดง (แร่)', 'MIL-PRF-5606 ONLY', 13, '#c4161c', (x0 + mid) / 2, SH.levels[2] - .5, .3);
+  shelfLabel('HYD · ม่วง (ฟอสเฟต)', 'PHOSPHATE ESTER ONLY', 13, '#8e2a8a', (mid + x1) / 2, SH.levels[2] - .5, .3);
+  const warn = signMesh(6.5, 3.2, (g, Wd, H) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#111'; g.fillRect(0, 0, Wd, H * .12); g.fillRect(0, H * .88, Wd, H * .12); g.textAlign = 'center'; g.font = `900 ${H * .34 | 0}px Arial`; g.fillText('ห้ามปน!', Wd / 2, H * .5); g.font = `800 ${H * .2 | 0}px Arial`; g.fillText('DO NOT MIX', Wd / 2, H * .78); }, 60);
+  warn.position.set(mid, SH.levels[2] + 13.5, .2); scene.add(warn);
+  addZone('hydR', x0, SH.levels[2], mid - .2, SH.levels[3] - 1, .4); addZone('hydP', mid + .2, SH.levels[2], x1, SH.levels[3] - 1, .4);
+  // bottom: spill kit (decoration)
+  const bk = cyl(5, 11, SM(0xf2c21c, { roughness: .5 }), x0 + 9, SH.levels[1] + 5.8, -d / 2 + 1, scene, 32, 5.6);
+  const bkl = signMesh(7, 2.4, (g, Wd, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = `900 ${H * .42 | 0}px Arial`; g.fillText('SPILL KIT', Wd / 2, H * .5); g.font = `700 ${H * .26 | 0}px Arial`; g.fillText('ชุดซับสารหก', Wd / 2, H * .85); }, 50);
+  bkl.position.set(x0 + 9, SH.levels[1] + 6.5, -d / 2 + 6.52); scene.add(bkl);
+  for (let i = 0; i < 5; i++) box(9, .5, 9, SM(0xe9e9e4, { roughness: 1 }), x0 + 26, SH.levels[1] + .5 + i * .55, -d / 2 + .5);
+  const pads = signMesh(8, 1.4, (g, Wd, H) => { g.fillStyle = '#2c5f8a'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `800 ${H * .55 | 0}px Arial`; g.fillText('ABSORBENT PADS', Wd / 2, H * .72); }, 50);
+  pads.position.set(x0 + 26, SH.levels[1] + 4.8, .2); scene.add(pads);
+  // yellow flammables cabinet with doors open
+  const c0 = CAB.x0, c1 = CAB.x1, cw = c1 - c0, ccx = (c0 + c1) / 2, D = CAB.d, zb = -SH.d;
+  box(cw, CAB.h, .4, M.yellow, ccx, CAB.h / 2, zb + .2); box(.5, CAB.h, D, M.yellow, c0, CAB.h / 2, zb + D / 2); box(.5, CAB.h, D, M.yellow, c1, CAB.h / 2, zb + D / 2);
+  box(cw, .5, D, M.yellow, ccx, CAB.h, zb + D / 2); box(cw, 2, D, M.yellow, ccx, 1, zb + D / 2);
+  for (const y of CAB.shelves.slice(1)) box(cw - .6, .4, D - 1, M.yellow, ccx, y, zb + D / 2);
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(cw - 1, CAB.h - 2), SM(0xd9a312)); inner.position.set(ccx, CAB.h / 2 + 1, zb + .45); scene.add(inner);
+  for (const s of [-1, 1]) { const door = new THREE.Group(); door.position.set(s < 0 ? c0 : c1, 0, zb + D); scene.add(door);
+    box(cw / 2, CAB.h, .5, M.yellow, s * -cw / 4, CAB.h / 2, .25, door); door.rotation.y = s * -1.9;
+    const sg = signMesh(cw / 2 - 2, 6, (g, Wd, H) => { g.fillStyle = '#f2b81c'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#d0251b'; g.textAlign = 'center'; g.font = `900 ${H * .26 | 0}px Arial`; g.fillText('FLAMMABLE', Wd / 2, H * .32); g.font = `900 ${H * .17 | 0}px Arial`; g.fillText('KEEP FIRE AWAY', Wd / 2, H * .58); g.fillStyle = '#111'; g.font = `800 ${H * .15 | 0}px Arial`; g.fillText('ไวไฟ ห้ามจุดไฟ', Wd / 2, H * .85); }, 50);
+    sg.position.set(s * -cw / 4, CAB.h * .62, .52); door.add(sg); }
+  const topSign = signMesh(cw, 2.6, (g, Wd, H) => { g.fillStyle = '#d0251b'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${H * .55 | 0}px Arial`; g.fillText('FLAMMABLE · ไวไฟ', Wd / 2, H * .72); drawGHS(g, 'flame', H * .6, H / 2, H * .42); drawGHS(g, 'flame', Wd - H * .6, H / 2, H * .42); }, 50);
+  topSign.position.set(ccx, CAB.h + 2, zb + D + .1); scene.add(topSign);
+  addZone('flam', c0 + .3, 2, c1 - .3, CAB.h - .3, zb + D + .2);
+  // waste drum
+  const dm = SM(0xb71c1c, { metalness: .4, roughness: .45, envMap: ENV, envMapIntensity: .4 });
+  cyl(DRUM.r, DRUM.h, dm, DRUM.x, DRUM.h / 2, -6, scene, 40);
+  for (const y of [DRUM.h * .33, DRUM.h * .66]) cyl(DRUM.r + .15, .5, dm, DRUM.x, y, -6, scene, 40);
+  const lid = cyl(DRUM.r * .55, .9, M.black, DRUM.x, DRUM.h + .4, -6, scene, 32, DRUM.r * .9);
+  const dl = new THREE.Mesh(new THREE.CylinderGeometry(DRUM.r + .02, DRUM.r + .02, 7, 40, 1, true, -.9, 1.8), new THREE.MeshStandardMaterial({ map: canvasTex(600, 420, (g, Wd, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#d0251b'; g.fillRect(0, 0, Wd, H * .3); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 80px Arial'; g.fillText('HAZ WASTE', Wd / 2, H * .23); g.fillStyle = '#111'; g.font = '900 64px Arial'; g.fillText('EXPIRED', Wd / 2, H * .52); g.font = '800 52px Arial'; g.fillText('ของหมดอายุ', Wd / 2, H * .72); g.font = '700 38px Arial'; g.fillText('รอส่งกำจัด', Wd / 2, H * .9); }) }));
+  dl.position.set(DRUM.x, DRUM.h * .52, -6); scene.add(dl);
+  addZone('waste', DRUM.x - DRUM.r, 0, DRUM.x + DRUM.r, DRUM.h + 3, .5, [[DRUM.x, DRUM.h + 1, -6]]);
+  // SDS station + calendar on the wall
+  const sds = new THREE.Group(); sds.position.set(16, 56, zb + .3); scene.add(sds);
+  box(16, 12, 3, SM(0x1f6f3f, { roughness: .5 }), 0, 0, 1.5, sds);
+  const sl = signMesh(15, 3, (g, Wd, H) => { g.fillStyle = '#1f6f3f'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${H * .5 | 0}px Arial`; g.fillText('SDS / MSDS', Wd / 2, H * .6); g.font = `700 ${H * .26 | 0}px Arial`; g.fillText('SAFETY DATA SHEETS · อ่านก่อนใช้', Wd / 2, H * .92); }, 40);
+  sl.position.set(0, 3.8, 3.05); sds.add(sl);
+  ['#c4161c', '#2f6fd0', '#f2b81c', '#8e2a8a', '#2f9e44', '#e8501b'].forEach((c, i) => box(2, 7.5, 2.4, SM(c, { roughness: .5 }), -5.6 + i * 2.25, -1.8, 2.1, sds));
+  const cal = signMesh(9, 10, (g, Wd, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, Wd, H); g.fillStyle = '#d0251b'; g.fillRect(0, 0, Wd, H * .26); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${H * .14 | 0}px Arial`; g.fillText('TODAY · วันนี้', Wd / 2, H * .18);
+    g.fillStyle = '#111'; g.font = `900 ${H * .38 | 0}px Arial`; g.fillText(TODAY.getDate(), Wd / 2, H * .62); g.font = `800 ${H * .14 | 0}px Arial`; g.fillText(`${MON[TODAY.getMonth()]} ${TODAY.getFullYear()}`, Wd / 2, H * .82); g.font = `700 ${H * .08 | 0}px Arial`; g.fillStyle = '#555'; g.fillText('ดูวันหมดอายุเทียบกับวันนี้', Wd / 2, H * .95); }, 40);
+  cal.position.set(DRUM.x + 1, 56, zb + .4); scene.add(cal);
+  // incoming crate
+  box(10, 7, 9, M.cardboard, -36, 3.5, 30);
+}
+
+// ============================================================= items
+const ITEMS = [], SC = 1.25;   // items drawn a bit larger than life so labels read on screen
+function makeItem(p, expired) {
+  const exp = p.consum ? null : expired ? addMonths(-(1 + Math.random() * 10 | 0)) : addMonths(3 + (Math.random() * p.shelf * .8 | 0));
+  const b = BUILD[p.model](p, exp || TODAY); const grp = new THREE.Group(); grp.add(b.g); scene.add(grp); b.g.scale.setScalar(SC); b.w *= SC; b.h *= SC; b.d *= SC;
+  b.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.item = true; } });
+  const it = { p, exp, expired: !!expired, b, group: grp, done: false, busy: false, zone: expired ? 'waste' : p.zone };
+  grp.traverse(o => o.userData.it = it); ITEMS.push(it); return it; }
+// decorative stock already on the shelves (not interactive)
+function stock() {
+  const put = (id, zone) => { const p = PRODUCTS.find(q => q.id === id), b = BUILD[p.model](p, addMonths(12)); b.g.scale.setScalar(SC); b.w *= SC; scene.add(b.g); const s = slotFor(zone, b); b.g.position.set(s[0], s[1], s[2]); };
+  put('to2380', 'lube'); put('w100', 'lube'); put('f41', 'hydR'); put('ld4', 'hydP'); put('skyk', 'flam'); put('acf', 'flam');
+}
+function slotFor(zid, b) {
+  const Z = ZONES[zid]; if (Z.slots.length) return Z.slots[0];
+  if (zid === 'flam') { const sh = CAB.shelves; Z.row = Z.row || 0; Z.xcur = Z.xcur ?? CAB.x0 + 1.2;
+    if (Z.xcur + b.w > CAB.x1 - 1 && Z.row < sh.length - 1) { Z.row++; Z.xcur = CAB.x0 + 1.2; }
+    const x = Z.xcur + b.w / 2; Z.xcur += b.w + .5; return [x, sh[Z.row] + .2, -SH.d + 6 + (Z.used++ % 2) * 2]; }
+  const [x0, y0, x1] = Z.rect; Z.xcur = Z.xcur ?? x0 + 1.2; if (Z.xcur + b.w > x1 - .5) { Z.xcur = x0 + 1.2; Z.layer = (Z.layer || 0) + 1; }
+  const x = Z.xcur + b.w / 2; Z.xcur += b.w + .5; return [x, y0 + .25, -4 - (Z.layer || 0) * 5]; }
+
+// ============================================================= camera
+const VIEW = { tx: -3, ty: 30, w: 90, h: 84 };
+const VDIR = new THREE.Vector3(0, .42, 1).normalize();
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  const dist = Math.max(VIEW.h / 2 / Math.tan(vf), VIEW.w / 2 / Math.tan(hf)) + 10;
+  camera.position.set(VIEW.tx, VIEW.ty, 8).addScaledVector(VDIR, dist); camera.lookAt(VIEW.tx, VIEW.ty, 8); }
+addEventListener('resize', resize);
+
+// ============================================================= game
+const G = { on: false, diff: 'training', score: 0 };
+const BEST = (() => { try { return JSON.parse(localStorage.getItem('aeroFluidStore') || '{}'); } catch (_) { return {}; } })();
+const saveBest = () => { try { localStorage.setItem('aeroFluidStore', JSON.stringify(BEST)); } catch (_) {} };
+let bubT = 0, idleT = 0;
+function boonSVG(pose) {
+  const eyes = { idle: '<path d="M70 92q9-5 18 0M104 92q9-5 18 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M72 95h14M106 95h14" stroke="#111" stroke-width="3"/>',
+    happy: '<path d="M70 96q9-11 18 0M104 96q9-11 18 0" stroke="#111" stroke-width="4.5" fill="none" stroke-linecap="round"/>',
+    shock: '<circle cx="79" cy="93" r="9" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="113" cy="93" r="9" fill="#fff" stroke="#111" stroke-width="3.5"/><circle cx="80" cy="94" r="3.5" fill="#111"/><circle cx="112" cy="94" r="3.5" fill="#111"/>',
+    sleep: '<path d="M70 95q9 6 18 0M104 95q9 6 18 0" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/>' }[pose];
+  const mouth = { idle: '<path d="M86 120q10 6 20 0" stroke="#111" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    happy: '<path d="M80 115q16 22 32 0z" fill="#7a1d1d" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/><path d="M86 125q10 6 20 0" fill="#e86a6a"/>',
+    shock: '<ellipse cx="96" cy="123" rx="9" ry="11" fill="#7a1d1d" stroke="#111" stroke-width="3.5"/>',
+    sleep: '<ellipse cx="96" cy="121" rx="6" ry="4" fill="#7a1d1d" stroke="#111" stroke-width="3"/><circle cx="108" cy="126" r="5" fill="#bfe6ff" stroke="#111" stroke-width="2"/>' }[pose];
+  const armL = pose === 'happy' ? '<path d="M44 170q-26-30-18-62" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M44 170q-26-30-18-62" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="26" cy="104" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>'
+    : '<path d="M46 168q-16 30-6 58" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M46 168q-16 30-6 58" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="40" cy="230" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>';
+  const armR = pose === 'shock' ? '<path d="M146 168q26-20 28-56" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M146 168q26-20 28-56" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="174" cy="108" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>'
+    : '<path d="M146 168q16 30 6 58" stroke="#111" stroke-width="27" fill="none" stroke-linecap="round"/><path d="M146 168q16 30 6 58" stroke="#24406b" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="152" cy="230" r="13" fill="#e9b13a" stroke="#111" stroke-width="4"/>';
+  const zzz = pose === 'sleep' ? '<text x="140" y="60" font-family="Arial" font-weight="900" font-size="26" fill="#fff" stroke="#111" stroke-width="2">Z</text><text x="162" y="38" font-family="Arial" font-weight="900" font-size="18" fill="#fff" stroke="#111" stroke-width="1.5">z</text>' : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 330">
+  <ellipse cx="96" cy="322" rx="62" ry="7" fill="rgba(0,0,0,.35)"/>
+  <path d="M64 262v52h28v-50M100 264v50h28v-52" fill="#1d3354" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 312h38v-4q-4-8-38-4zM98 312h38v-4q-4-8-38-4z" fill="#3b2a1e" stroke="#111" stroke-width="4"/>
+  ${armL}${armR}
+  <path d="M40 186q0-48 56-48t56 48v70q0 16-56 16t-56-16z" fill="#24406b" stroke="#111" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M96 140v126" stroke="#111" stroke-width="3" stroke-dasharray="6 5"/>
+  <rect x="104" y="160" width="40" height="11" rx="2" fill="#f07c1e" stroke="#111" stroke-width="3"/><text x="124" y="169" font-family="Arial" font-weight="900" font-size="8" text-anchor="middle" fill="#111">BOONSONG</text>
+  <circle cx="54" cy="176" r="9" fill="#ffd23f" stroke="#111" stroke-width="3"/>
+  <path d="M42 240h108" stroke="#5a3a20" stroke-width="12"/><rect x="104" y="232" width="34" height="30" rx="5" fill="#8a5a32" stroke="#111" stroke-width="4"/>
+  <path d="M112 232v-14M120 232v-18M130 232v-12" stroke="#b9bfc6" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="96" cy="100" rx="44" ry="42" fill="#d79a6a" stroke="#111" stroke-width="5.5"/>
+  <circle cx="54" cy="104" r="9" fill="#d79a6a" stroke="#111" stroke-width="4"/><circle cx="138" cy="104" r="9" fill="#d79a6a" stroke="#111" stroke-width="4"/>
+  <path d="M54 82q0-34 42-34t42 34q-20-12-42-12t-42 12z" fill="#c4161c" stroke="#111" stroke-width="5" stroke-linejoin="round"/><path d="M136 78l18 6-14 8" fill="#c4161c" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="72" cy="112" rx="8" ry="5" fill="#e98a7a" opacity=".7"/><ellipse cx="120" cy="112" rx="8" ry="5" fill="#e98a7a" opacity=".7"/>
+  <path d="M93 100q3 9-4 11" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${eyes}${mouth}${zzz}
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+
+const POSE = { idle: 'idle', happy: 'happy', shock: 'shock', sleep: 'sleep' };
+function say(text, pose = 'idle', sec = 4) { const b = $('bub'); b.hidden = false; b.querySelector('img').src = boonSVG(POSE[pose] || 'idle');
+  b.querySelector('div').innerHTML = '<b class="n">พี่เจ · คนส่งเครื่องมือ</b>' + text; bubT = sec; idleT = 0; }
+const OFF = ['ตู้เหลืองนี่พี่ชอบนะ สีเหมือนมะม่วงสุก หิวเลย', 'น้องรู้ไหม ทำไมกระป๋องไฮดรอลิกม่วงสวยจัง... เพราะมันแพงไง', 'พี่เคยเอาไฮดรอลิกแดงไปเติมเครื่องที่ใช้สีม่วง ลุงให้ล้างระบบสามวัน', 'เมื่อคืนพี่ดูหนังผีจนตีสาม วันนี้เลยตาปรือหน่อย', 'กลิ่น MEK นี่แรงนะ อย่าไปดม พี่ดมทีเดียวเห็นดาวเลย', 'ถ้าแม่บ้านเอาน้ำมันเครื่องไปทอดไข่ได้ พี่คงรวยแล้ว', 'น้องว่าแมวโรงซ่อมชอบนอนบนถังแดงทำไม อุ่นมั้ง', 'ผ้าเช็ดหายไปไหนหมด... พี่ไม่ได้เอาไปเช็ดหน้านะ', 'ฝนตกทีไร หลังคาโรงซ่อมรั่วตรงหัวพี่ทุกที'];
+const BRAG = () => pick([`ตู้นี้พี่จัด ${G.boonT} วินาทีเองนะ`, 'สมัยพี่ฝึกงาน พี่จัดตู้นี้หลับตายังได้... แต่หยิบผิดบ้าง', 'มือพี่ไวเหมือนลิง ตัวใหญ่เหมือนหมี', 'เร็วอีก ลุงเดินมาแล้ว!']);
+function toast(txt, ok) { const t = $('toast'); t.textContent = txt; t.className = ok ? 'ok' : 'bad'; t.hidden = false; clearTimeout(toast.id); toast.id = setTimeout(() => t.hidden = true, ok ? 1100 : 3200); }
+function hud() { const s = G, left = ITEMS.filter(i => !i.done).length;
+  $('hud').innerHTML = `<span>ตู้เก็บของเหลว · ${s.diff}</span><span>คะแนน <b>${s.score}</b></span><span>คอมโบ <b>x${s.combo}</b></span><span>เหลือ <b>${left}</b> ชิ้น</span>`
+    + (s.limit ? `<span>เวลา <b>${Math.max(0, Math.ceil(s.limit - s.t))}</b> s</span>` : `<span>เวลา <b>${Math.floor(s.t)}</b> s</span>`)
+    + (s.diff === 'training' ? `<span>สถิติพี่เจ (เขาว่า) <b>${s.boonT}</b> s</span>` : ''); }
+function sdsCard(it) {
+  const p = it.p, el = $('sds'); if (!it) { el.hidden = true; return; }
+  let h = `<div class="hd">SAFETY DATA SHEET · สรุป</div><div class="bd"><h2>${p.brand && !p.consum ? p.brand + ' ' : ''}${p.consum ? p.short : p.name}</h2><div class="ty">${p.type}</div>`;
+  if (!p.consum) {
+    h += `<div class="gh">${p.ghs.length ? p.ghs.map(k => `<img src="${GHS_URL[k]}" title="${GHS_NAME[k]}">`).join('') : '<span style="color:#2f9e44;font-weight:700">ไม่มีสัญลักษณ์อันตราย</span>'}</div>`;
+    if (p.ghs.length) h += `<div class="r"><b>อันตราย</b>${p.ghs.map(k => GHS_NAME[k]).join(' · ')}</div>`;
+    h += `<div class="r"><b>PPE</b>${p.ppe}</div><div class="r"><b>ถ้าหก</b>${p.spill}</div>`;
+    if (p.note) h += `<div class="r"><b>ระวัง</b>${p.note}</div>`;
+    const tr = G.diff === 'training';
+    h += `<div class="exp ${tr && it.expired ? 'x' : ''}">EXP ${expTxt(it.exp)}${tr ? (it.expired ? ' · หมดอายุแล้ว!' : ' · ยังใช้ได้') : ''}</div>`;
+  } else h += `<div class="r">ของใช้สิ้นเปลือง ไม่มีวันหมดอายุ</div>`;
+  if (G.diff === 'training') h += `<div class="st">เก็บที่: ${ZONE_NAME[it.zone]}</div>`;
+  el.innerHTML = h + '</div>'; el.hidden = false; }
+
+function spawnRound() {
+  for (const it of ITEMS) scene.remove(it.group); ITEMS.length = 0;
+  const fluids = PRODUCTS.filter(p => !p.consum), cons = PRODUCTS.filter(p => p.consum);
+  const nF = { training: 9, normal: 12, expert: 15 }[G.diff], nC = { training: 3, normal: 4, expert: 5 }[G.diff], nX = { training: 2, normal: 3, expert: 4 }[G.diff];
+  // always include both hydraulic colours so the "do not mix" lesson shows up every round
+  const must = [pick(fluids.filter(p => p.zone === 'hydR')), pick(fluids.filter(p => p.zone === 'hydP')), pick(fluids.filter(p => p.zone === 'flam'))];
+  const rest = shuffle(fluids.filter(p => !must.includes(p))).slice(0, nF - must.length);
+  const list = shuffle([...must, ...rest]);
+  list.forEach((p, i) => makeItem(p, i < nX));
+  shuffle(cons).slice(0, nC).forEach(p => makeItem(p, false));
+  shuffle(ITEMS);
+  // floor rows in front of the store
+  const NR = ITEMS.length > 14 ? 4 : 3, rows = [[], [], [], []]; let wsum = 0; ITEMS.forEach(it => wsum += it.b.w + 1.2);
+  let acc = 0; for (const it of ITEMS) { rows[Math.min(NR - 1, acc / (wsum / NR) | 0)].push(it); acc += it.b.w + 1.2; }
+  rows.forEach((r, ri) => { const tot = r.reduce((a, it) => a + it.b.w, 0), span = 48, gap = Math.max(.8, (span - tot) / Math.max(1, r.length - 1)); let x = -27 + (ri % 2) * 2;
+    for (const it of r) { it.home = new THREE.Vector3(x + it.b.w / 2, 0, 10.5 + ri * (NR > 3 ? 6.3 : 7.5)); x += it.b.w + gap; it.group.position.copy(it.home); it.group.rotation.y = rnd(-.25, .25); } });
+}
+function start() {
+  $('menu').hidden = true; $('end').hidden = true; $('hud').hidden = false;
+  Object.assign(G, { on: true, t: 0, score: 0, combo: 0, bestCombo: 0, ok: 0, bad: 0, mix: 0, fire: 0, expKept: 0, limit: G.diff === 'expert' ? 90 : 0, chatT: 6, hudT: -1 });
+  spawnRound(); G.boonT = Math.round(ITEMS.length * 3.2 + 6); hud(); SFX.ok();
+  say(G.diff === 'training' ? 'ของมาส่งแล้ว! ชี้ที่ขวดดูการ์ด SDS ก่อน แล้วลากไปเก็บ ไฮดรอลิกแดงกับม่วงห้ามปนกันนะ ของหมดอายุทิ้งถังแดง' : 'ของมาส่งแล้ว ดูวันหมดอายุด้วยนะ ปฏิทินอยู่บนผนัง', 'happy', 7);
+}
+function showMenu() { G.on = false; $('menu').hidden = false; $('end').hidden = true; $('hud').hidden = true; $('sds').hidden = true; $('bub').hidden = true; $('toast').hidden = true; setGlow(null);
+  const b = ['training', 'normal', 'expert'].map(d => BEST[d] ? `${d} ${BEST[d]}` : '').filter(Boolean); $('best').textContent = b.length ? 'สถิติดีที่สุด · ' + b.join(' · ') : ''; }
+
+// why a drop is wrong: one clear lesson per mistake
+function whyWrong(it, zid) {
+  const p = it.p;
+  if (it.expired && zid !== 'waste') { G.expKept++; return `หมดอายุแล้ว (EXP ${expTxt(it.exp)}) ต้องทิ้งถังแดง ห้ามเก็บไว้ใช้`; }
+  if (zid === 'waste') return p.consum ? 'ของใช้ไม่มีวันหมดอายุ ทิ้งทำไม!' : `ยังไม่หมดอายุ (EXP ${expTxt(it.exp)}) ของแพงนะ อย่าทิ้ง`;
+  if ((p.zone === 'hydR' && zid === 'hydP') || (p.zone === 'hydP' && zid === 'hydR')) { G.mix++; return 'ไฮดรอลิกแดงกับม่วงห้ามปน! เติมผิดชนิดซีลพังทั้งระบบ'; }
+  if (p.zone === 'flam') { G.fire++; return 'ของไวไฟต้องอยู่ในตู้เหลืองกันไฟเท่านั้น'; }
+  if (zid === 'flam') return 'ตู้เหลืองไว้สำหรับของไวไฟ อันนี้ไม่ไวไฟ เก็บที่ชั้นของมัน';
+  if (p.consum) return `อันนี้เป็นของใช้ ต้องลงถาด ${ZONE_NAME[p.zone].replace('ถาด ', '')}`;
+  if (zid.startsWith('bin:')) return 'ถาดชั้นบนไว้ใส่ของใช้ ไม่ใช่ของเหลว';
+  if (p.zone === 'lube') return 'น้ำมันเครื่อง/จาระบี เก็บชั้นน้ำมันเครื่อง';
+  return `อันนี้เก็บที่ ${ZONE_NAME[p.zone]}`; }
+
+function tween(dur, fn, done) { TW.push({ t: 0, dur, fn, done }); }
+const TW = [];
+function flyTo(it, to, dur, done, vanish) { const a = it.group.position.clone(), b = new THREE.Vector3(...to), r0 = it.group.rotation.y; it.busy = true;
+  tween(dur, k => { const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; it.group.position.lerpVectors(a, b, e); it.group.position.y += Math.sin(k * Math.PI) * 6; it.group.rotation.y = r0 * (1 - e);
+    if (vanish) it.group.scale.setScalar(1 - k * .8); }, () => { it.busy = false; done && done(); }); }
+
+function drop(it, zid) {
+  setGlow(null);
+  if (!zid) { flyTo(it, it.home.toArray(), .3); return; }
+  if (zid === it.zone) {
+    it.done = true; G.ok++; G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo); const pts = 10 + Math.min(G.combo - 1, 5) * 2; G.score += pts;
+    const vanish = zid === 'waste' || zid.startsWith('bin:'), slot = slotFor(zid, it.b);
+    flyTo(it, slot, .35, () => { if (vanish) { it.group.visible = false; if (zid === 'waste') SFX.drum(); else { SFX.bin(); const f = BINFILL[zid.slice(4)]; f.scale.y = Math.min(6, f.scale.y + 1.6); f.position.y = .2 + f.scale.y / 2; } } else SFX.place();
+      if (ITEMS.every(i => i.done)) setTimeout(finish, 500); }, vanish);
+    toast(zid === 'waste' ? `ถูก! หมดอายุ ${expTxt(it.exp)} ทิ้งถังแดง +${pts}` : `ถูก! ${ZONE_NAME[zid]} +${pts}`, true); SFX.ok();
+    if (G.combo === 5) say('คอมโบห้า! พี่เริ่มกลัวตกงานแล้วนะ', 'shock', 3.5);
+  } else {
+    G.bad++; G.combo = 0; G.score = Math.max(0, G.score - (G.diff === 'expert' ? 15 : 5)); const why = whyWrong(it, zid);
+    toast(why, false); SFX.bad(); flyTo(it, it.home.toArray(), .35);
+    if (Math.random() < .6) say(pick(['เฮ้ย ๆ ไม่ใช่ตรงนั้น!', 'อ่านการ์ดก่อนสิน้อง พี่ยังอ่าน... บางที', 'ลุงเห็นนะ!', 'ผิดก็ไม่เป็นไร พี่ก็ผิดประจำ']), 'shock', 3);
+  }
+  hud(); }
+
+function finish() {
+  if (!G.on) return; G.on = false; setGlow(null); $('sds').hidden = true;
+  const total = ITEMS.length, done = ITEMS.filter(i => i.done).length, tries = G.ok + G.bad;
+  const acc = tries ? Math.round(G.ok / tries * 100) : 0, qual = Math.max(0, 100 - G.expKept * 20), safety = Math.max(0, 100 - G.mix * 35 - G.fire * 25), comp = Math.round(done / total * 100);
+  const sum = Math.round(acc * .35 + qual * .25 + safety * .25 + comp * .15), stars = (G.mix ? Math.min(2, 0) : 0) || (sum >= 90 ? 3 : sum >= 70 ? 2 : sum >= 50 ? 1 : 0);
+  try { if (parent !== window) parent.postMessage({ uag: 'mini', game: 'fluid', acc, qual, safety, done: comp, total: sum }, '*'); } catch (_) {}   // Uncle's Aircraft Garage records the result
+  const rec = G.score > (BEST[G.diff] || 0); if (rec) { BEST[G.diff] = G.score; saveBest(); }
+  const race = G.diff === 'training' && comp === 100 ? (G.t < G.boonT ? 'win' : 'lose') : '';
+  SFX.win();
+  if (race === 'win') say(`${Math.floor(G.t)} วินาที!? ไวกว่าพี่... วันนี้พี่ปวดหลังน่ะ`, 'shock', 8); else if (race === 'lose') say(`พี่ ${G.boonT} วินาที น้อง ${Math.floor(G.t)} ยังต้องฝึก ฮ่า ๆ`, 'happy', 8);
+  else say(stars >= 3 ? 'ตู้เรียบร้อยกว่าตอนพี่จัดอีก!' : stars >= 2 ? 'ดีมาก อีกนิดก็คล่อง' : 'ไม่เป็นไร ค่อย ๆ อ่านการ์ด SDS ไป', stars >= 2 ? 'happy' : 'idle', 8);
+  const bar = (n, v) => `<span>${n}</span><div class="bar"><i style="width:${v}%;background:${v < 50 ? '#e2463b' : '#4cc36b'}"></i></div><b>${v}</b>`;
+  const lessons = [];
+  if (G.mix) lessons.push('ไฮดรอลิกแดง (แร่ MIL-PRF-5606) กับม่วง (ฟอสเฟตเอสเทอร์) เข้ากันไม่ได้ ปนกันซีลพังทั้งระบบ');
+  if (G.fire) lessons.push('ตัวทำละลาย แอลกอฮอล์ และสเปรย์อัดแรงดัน เก็บในตู้เหลืองกันไฟเสมอ');
+  if (G.expKept) lessons.push('ดู EXP ทุกครั้ง ของเลยวันหมดอายุห้ามใช้กับเครื่องบิน แยกทิ้งเป็นของเสียอันตราย');
+  const vs = race === 'win' ? ' · <b style="color:#4cc36b">ชนะพี่เจ!</b>' : race === 'lose' ? ` · แพ้พี่เจ (${G.boonT} s)` : '';
+  $('endBody').innerHTML = `<h1>ผลงาน <small>ตู้เก็บของเหลว · ${G.diff}${G.limit && comp < 100 ? ' · หมดเวลา' : ''}</small></h1>
+    <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+    <div style="font-size:20px">คะแนน <b style="color:#ffd23f">${G.score}</b>${rec ? ' · <b style="color:#4cc36b">สถิติใหม่!</b>' : ` · ดีที่สุด ${BEST[G.diff] || 0}`}</div>
+    <div class="bars">${bar('ความแม่นยำ', acc)}${bar('คุณภาพ', qual)}${bar('ความปลอดภัย', safety)}${bar('ความครบ', comp)}</div>
+    <div style="color:#9aa6b2">เก็บ ${done}/${total} ชิ้น · ผิด ${G.bad} ครั้ง · คอมโบสูงสุด x${G.bestCombo} · เวลา ${Math.floor(G.t)} s${vs} · รวม 4 หมวด ${sum}/100</div>
+    ${lessons.length ? `<ul class="lessons">${lessons.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}
+    <div class="row"><button id="again">เล่นอีกครั้ง</button><button id="toMenu">เมนู</button></div>`;
+  $('end').hidden = false; $('again').onclick = start; $('toMenu').onclick = showMenu; }
+
+// ============================================================= input
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -9), hp = new THREE.Vector3();
+let drag = null, hoverIt = null, hoverZone = null;
+function setMouse(e) { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); }
+function itemAt() { const ms = []; for (const it of ITEMS) if (!it.done && !it.busy && it.group.visible) it.group.traverse(o => o.isMesh && ms.push(o));
+  const h = ray.intersectObjects(ms, false)[0]; return h ? h.object.userData.it : null; }
+function zoneAt() { const h = ray.intersectObjects(Object.values(ZONES).map(z => z.hit), false)[0]; return h ? h.object.userData.zone : null; }
+function setGlow(zid) { for (const k in ZONES) ZONES[k].glow.visible = false, ZONES[k].hov.visible = false; if (zid && ZONES[zid]) ZONES[zid].glow.visible = true; }
+cv.addEventListener('pointerdown', e => { if (!G.on || e.button !== 0) return; setMouse(e); const it = itemAt(); if (!it) return;
+  drag = it; cv.setPointerCapture(e.pointerId); SFX.pick(); sdsCard(it); idleT = 0; if (G.diff === 'training') setGlow(it.zone); moveDrag(); });
+function moveDrag() { if (!ray.ray.intersectPlane(dragPlane, hp)) return; drag.group.position.set(hp.x, Math.max(0, hp.y - drag.b.h / 2), hp.z); drag.group.rotation.y *= .8;
+  const z = zoneAt(); if (z !== hoverZone) { if (hoverZone) ZONES[hoverZone].hov.visible = false; hoverZone = z; if (z) ZONES[z].hov.visible = true; } }
+cv.addEventListener('pointermove', e => { setMouse(e); if (drag) { moveDrag(); return; } if (!G.on) return;
+  const it = itemAt(); if (it !== hoverIt) { hoverIt = it; cv.style.cursor = it ? 'grab' : ''; if (it) sdsCard(it); else $('sds').hidden = true; } });
+cv.addEventListener('pointerup', e => { if (!drag) return; setMouse(e); const it = drag; drag = null; const z = zoneAt(); if (hoverZone) ZONES[hoverZone].hov.visible = false; hoverZone = null; $('sds').hidden = true; hoverIt = null; drop(it, z); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && G.on) showMenu(); });
+$('diff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; G.diff = b.dataset.d; for (const x of $('diff').children) x.classList.toggle('on', x === b); SFX.pick(); });
+$('go').onclick = start;
+
+// ============================================================= loop
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop); const dt = Math.min(.05, clock.getDelta());
+  for (let i = TW.length - 1; i >= 0; i--) { const w = TW[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TW.splice(i, 1); w.done && w.done(); } }
+  if (G.on) { G.t += dt; if (G.limit && G.t >= G.limit) finish(); if ((G.t * 4 | 0) !== G.hudT) { G.hudT = G.t * 4 | 0; hud(); }
+    if (G.diff === 'training' && !drag && bubT <= 0 && (G.chatT -= dt) <= 0) { G.chatT = rnd(10, 16); const b = Math.random() < .4; say(b ? BRAG() : pick(OFF), b ? 'happy' : 'idle', 4.5); }
+    if (!drag && (idleT += dt) > 25) say(pick(['ซซซ... ห๊ะ! พี่ไม่ได้หลับ แค่พักสายตา', 'ง่วงจัง... ชี้ที่ขวดดูสิ มีการ์ด SDS ขึ้นมา']), 'sleep', 4); }
+  if (bubT > 0 && (bubT -= dt) <= 0 && G.on) $('bub').hidden = true;
+  renderer.render(scene, camera);
+}
+buildStore(); stock(); resize(); showMenu(); loop();
+window.__G = G; window.__I = ITEMS; window.__Z = ZONES;
+</script>
+</body>
+</html>
