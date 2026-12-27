@@ -44,6 +44,14 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
 #hand:empty~#act{bottom:16px}body:has(#hand:empty) #me{bottom:86px}
 .tag.squad{font-size:12px;padding:1px 8px;opacity:.85;z-index:2}.backs i{display:grid;place-items:center;font:800 17px system-ui;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}
 .backs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.backs i{width:44px;height:62px;border-radius:6px;border:3px solid #fff;background:repeating-linear-gradient(45deg,#b8202c 0 5px,#d8505a 5px 7px);cursor:pointer;transition:transform .12s}.backs i:hover{transform:translateY(-8px);box-shadow:0 0 0 3px #ffd23f}
+#faces{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0}.ov:has(.pick){align-items:center;padding:0;background:radial-gradient(#2a4a36,#0b130e 75%)}.box.pick{max-width:900px;max-height:96vh}.face{position:relative;background:#0f2417;border:3px solid #2f5a3e;border-radius:12px;padding:6px 4px 8px;color:#f3e9dc;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;opacity:.72}
+.face img{width:100%;max-width:104px;height:auto;aspect-ratio:1;border-radius:9px;filter:grayscale(.7)}.face b{font-size:16px;margin-top:4px}.face small{font-size:12px;line-height:1.35;color:#b9d1c0}.face u{position:absolute;left:-7px;top:-7px;width:25px;height:25px;border-radius:50%;background:#ffd23f;color:#1a1a1a;font-weight:800;font-size:15px;line-height:25px;text-decoration:none;text-align:center;display:none}
+.face.on{border-color:#ffd23f;opacity:1;background:#1e4029}.face.on img{filter:none}.face.on u{display:block}.face:focus-visible{outline:3px solid #fff}
+#stand{font-size:13.5px;color:#b9d1c0;line-height:32px}#stand img{width:28px;height:28px;border-radius:50%;vertical-align:middle;margin:0 3px 0 6px}#who{font-weight:700;color:#ffd25a;margin:6px 0 10px;min-height:1.5em}#go{display:flex;gap:10px;flex-wrap:wrap}.pick details{margin-top:10px;font-size:15px}.pick summary{cursor:pointer;color:#b9d1c0}
+@media (max-width:700px) and (orientation:portrait){#faces{grid-template-columns:repeat(4,1fr);gap:7px}.face small{display:none}.face b{font-size:14px}}
+@media (max-height:480px) and (orientation:landscape){.face small{display:none}.face img{max-width:64px}.face b{font-size:13px;margin-top:1px}#faces{margin:4px 0}.pick h1{font-size:19px}#stand{line-height:26px}#who{margin:2px 0 6px}#go .btn{padding:7px 14px}}
+#voiceBtn{position:fixed;right:56px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font-size:18px;cursor:pointer;padding:0}.say.cheer{font-weight:800;background:#ffd23f}
+@media (max-width:700px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){#voiceBtn{top:8px;bottom:auto;right:54px}}
 </style>
 <!--phone--><style>#home{position:fixed;left:12px;top:12px;z-index:40;background:#000a;color:#fff;border:1px solid #fff5;border-radius:999px;padding:7px 14px;font-size:14px;text-decoration:none}body:has(#menu[hidden]) #home{display:none}
 @media (max-width:700px) and (orientation:portrait){
@@ -73,9 +81,9 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
 </div></div>
 <div class="ov" id="over" hidden><div class="box" id="overc"></div></div>
 <script>
-window.TABLE = (() => { const n = Math.max(3, Math.min(7, +new URLSearchParams(location.search).get('p') || 5)), g = n < 5 ? [] : ['tontoey', ...['ped','baitoey','fluke','fon'].sort(() => Math.random()-.5).slice(0, n-5)].sort(() => Math.random()-.5);   // แมว เพลิน จุม always play; ต้นเตย from 5 players up; the other guests are random
-  const h = g.length >> 1, ids = n === 3 ? ['maew','jum'] : ['maew', ...g.slice(0, h), 'ploen', ...g.slice(h), 'jum'], phone = matchMedia('(pointer:coarse)').matches, squad = ['aom','baitoey','tontoey','fluke','jay','kai'].filter(i => !ids.includes(i) && !(phone && (i === 'baitoey' || i === 'fluke'))); /* phones load two people less */ return { n, ids, squad };})();
-document.write(['three.min', ...TABLE.ids.concat(TABLE.squad).map(i => 'crew_'+i), 'crew3d'].map(f => '<script src="../shared/'+f+'.js?v=my3tidj0"><\/script>').join(''));
+window.TABLE = (() => { const n = Math.max(3, Math.min(7, +new URLSearchParams(location.search).get('p') || 5));
+  const g = n < 5 ? [] : ['tontoey', ...['ped','baitoey','fluke','fon'].sort(() => Math.random()-.5).slice(0, n-5)].sort(() => Math.random()-.5), h = g.length >> 1, ids = n === 3 ? ['maew','jum'] : ['maew', ...g.slice(0, h), 'ploen', ...g.slice(h), 'jum'], phone = matchMedia('(pointer:coarse)').matches, squad = ['aom','baitoey','tontoey','fluke','jay','kai'].filter(i => !ids.includes(i) && !(phone && (i === 'baitoey' || i === 'fluke'))); /* phones load two people less */ return { n, ids, squad };})();
+document.write(['three.min', ...TABLE.ids.concat(TABLE.squad).map(i => 'crew_'+i), 'crew3d'].map(f => '<script src="../shared/'+f+'.js?v=my4qseth"><\/script>').join(''));
 </script>
 <script type="module">
 const THREE = window.THREE;
@@ -271,7 +279,7 @@ let chatI = 0; const talkQ = []; let talkEnd = 0, speaker = -1;
 const talk = (id, text, fact) => { if (talkQ.length < 6 && seatOf(id) > 0) talkQ.push([id, text, fact]); };
 const banter = l => l.forEach(x => talk(...x));
 function talkTick(){ if (now < talkEnd) return; if (speaker > 0) { SEATS[speaker].bub.classList.remove('on'); speaker = -1; talkEnd = now + .25; return; }
-  if (!talkQ.length) return; const [id, text, fact] = talkQ.shift(), i = seatOf(id), s = SEATS[i], d = Math.min(7, 1.8+text.length*.05);
+  if (!talkQ.length) return; const [id, text, fact] = talkQ.shift(), i = seatOf(id), s = SEATS[i], d = (typeof voiceSay === 'function' && voiceSay(id, text)) || Math.min(7, 1.8+text.length*.05);
   speaker = i; s.bub.textContent = (fact ? '💡 ' : '')+text; s.bub.className = 'say on'+(fact ? ' fact' : ''); talkEnd = now + d;
   s.ch.say(d); }
 
@@ -297,32 +305,39 @@ const PERSONA = {
   fluke:  { lie:.4,  tell:'shock', brave:.6,  bets:[5,10,20],    dance:'fly' },            // ชอบคุยเรื่องเครื่องบิน
   ped:    { lie:.7,  tell:'cheer', brave:.95, bets:[5,5,20,20],  dance:'hips' },           // ป่วนตลอด
   fon:    { lie:.25, tell:'sick',  brave:.35, bets:[5,10,10],    dance:'wave' },           // human factors
-  aom:    { dance:'hips' }, jay: { dance:'hips' }, kai: { dance:'hips' },                                          // อ๋อมงง ๆ · เจบ้าบอล (ยืนเชียร์)
+  aom:    { lie:.2,  tell:'shock', brave:.5,  bets:[5,10,20],    dance:'hips' },           // อ๋อมงง ๆ
+  jay:    { lie:.55, tell:'think', brave:.6,  bets:[5,10,20],    dance:'hips' },           // เจหน้าตาย ปล่อยมีม
+  kai:    { lie:.3,  tell:'laugh', brave:.55, bets:[10,20,20],   dance:'hips' },           // พี่ไก่ใจป้ำ
 };
 const KIDS = ['aom','jay','baitoey','fluke'];   // น้อง ๆ ที่ต้นเตยใจดีเป็นพิเศษ
-const isKid = i => i > 0 && KIDS.includes(P[i].id), here = id => seatOf(id) > 0, per = i => PERSONA[P[i].id] || {};
+const isKid = i => i > 0 && KIDS.includes(P[i].id), here = id => seatOf(id) > 0 || (typeof DOGS !== 'undefined' && !!DOGS[id]), per = i => PERSONA[P[i].id] || {};
 
 // ---- the cheer squad stands behind the table: whoever of ต้นเตย and the four juniors has no seat. Index N and up in SEATS / P
 const SQUAD = [];
 // where they stand (x, metres): in the gaps between the seated players, seen from the player's chair
 { const ids = TABLE.squad, slot = { 3:{aom:-1.05,baitoey:-.63,tontoey:-.2,fluke:.24,jay:.68,kai:1.1}, 4:{aom:-1.5,baitoey:-1,tontoey:-.5,fluke:.5,jay:1.02,kai:1.52}, 5:{aom:-1.5,baitoey:-.33,fluke:.33,jay:1.42,kai:1.95}, 6:{aom:-.88,baitoey:-.44,fluke:.44,jay:.88,kai:2}, 7:{aom:-1.15,baitoey:-.3,fluke:.3,jay:1.15,kai:2.3} }[N];
-  ids.forEach((id,k) => { const x = slot[id], z = -(TR+.27)-.55, i = SEATS.length, s = {id, pos:[x,0,z], squad:1};
+  // a table chosen by the player can leave any mix of people standing: spread them out, away from each other and from the heads in front of them
+  const zs = -(TR+.27)-.55, heads = BOTS.map(i => SEATS[i].pos).filter(p => p[2] < 0).map(p => p[0]*(CAM_POS.z-zs)/(CAM_POS.z-p[2])), K = ids.length, W = Math.min(2.2, .5*K), xs = ids.map((_,k) => K < 2 ? .4 : -W+2*W*k/(K-1));
+  if (ids.some(id => slot[id] == null)) for (let t = 0; t < 400; t++) { const f = xs.map((x,k) => { let v = -x*.01; xs.forEach((o,j) => { const d = x-o; if (j !== k && Math.abs(d) < .6) v += (d || (k-j)*.01)/Math.abs(d || .01)*(.6-Math.abs(d))*.4; }); heads.forEach(o => { const d = x-o; if (Math.abs(d) < .52) v += (d < 0 ? -1 : 1)*(.52-Math.abs(d))*.4; }); return v; }); xs.forEach((_,k) => { xs[k] = Math.max(-2.4, Math.min(2.4, xs[k]+f[k])); }); }
+  const own = ids.some(id => slot[id] == null);
+  ids.forEach((id,k) => { const x = own ? xs[k] : slot[id], z = -(TR+.27)-.55, i = SEATS.length, s = {id, pos:[x,0,z], squad:1};
     s.ch = CREW3D.make(id); s.ch.root.position.set(x,0,z); s.ch.root.rotation.y = Math.atan2(-x*.5,-z); scene.add(s.ch.root);
     s.tag = document.createElement('div'); s.tag.className = 'tag squad'; s.tag.textContent = NAMES[id]; s.tag.hidden = true; document.body.appendChild(s.tag);
     s.bub = document.createElement('div'); s.bub.className = 'say'; document.body.appendChild(s.bub); SEATS.push(s); P.push({id, n:NAMES[id]}); SQUAD.push(i); }); }
 function squadTick(dt){ for (const i of SQUAD) { const s = SEATS[i];
     if (now > (s.eye||0)) { s.eye = now+2+Math.random()*3; s.gz = Math.random(); if (S && !S.over && !s.ch.S.act && Math.random() < .12) s.ch.act(pick(['laugh','cheer']), 1.8); }
     s.ch.look(speaker > 0 && speaker !== i ? SEATS[speaker].ch.headWorld() : S && S.turn > 0 && s.gz < .6 ? SEATS[S.turn].ch.headWorld() : s.gz > .85 ? cam.position : new THREE.Vector3(0,TOP,0)); s.ch.update(dt);
-    s.tag.hidden = $('hud').hidden || speaker === i; const at = scr(s.pos[0], s.ch.height+.07, s.pos[2]); place(s.tag, ...at, .5, 1); if (speaker === i) place(s.bub, ...at, .5, 1); } }
+    s.tag.hidden = $('hud').hidden || speaker === i || chorusOn; const at = scr(s.pos[0], s.ch.height+.07, s.pos[2]); place(s.tag, ...at, .5, 1); if (speaker === i || chorusOn) place(s.bub, ...at, .5, 1); } }
 
 // ---- talking
 const named = (t, i) => t.replace(/\{n\}/g, i > 0 ? P[i].n : 'คุณ');
-function hush(){ talkQ.length = 0; if (speaker > 0) SEATS[speaker].bub.classList.remove('on'); speaker = -1; talkEnd = 0; }
+let chorusOn = false;   // everybody talks at once (games with a chorus)
+function hush(){ if (typeof voiceStop === 'function') voiceStop(); talkQ.length = 0; if (speaker > 0) SEATS[speaker].bub.classList.remove('on'); if (typeof dogHush === 'function') dogHush(); speaker = -1; talkEnd = 0; }
 const sayNow = (i, t) => { hush(); talk(P[i].id, t); };               // cuts in: for lines that must be read before the player decides
 const chatBag = []; let lastEx = '';
 // a random talk whose speakers are all at the table; no repeats until every one has been used
 function chat(){ if (talkQ.length) return; if (!chatBag.length) chatBag.push(...shuffle(CHAT.concat(TALKS)));
-  const k = chatBag.findIndex(c => c.every(x => here(x[0]))); if (k < 0) { chatBag.length = 0; return; } banter(chatBag.splice(k,1)[0]); }
+  const k = chatBag.findIndex(c => c.every(x => here(x[0]))); if (k < 0) { chatBag.length = 0; return; } banter(chatBag.splice(k,1)[0], 1); }
 const TALKS = [
   [['kai','น้องเพลินวันนี้หนีบผมใหม่เหรอ น่ารักเชียว'],['ploen','หนีบเดิมค่ะพี่ไก่ ใส่มาสามเดือนแล้วค่ะ'],['jum','พี่ไก่ลูกยิงหลุดกรอบ']],
   [['kai','ใครชนะตานี้ พี่ไก่ร้องเพลงให้ฟังหนึ่งเพลง'],['maew','งั้นแมวขอแพ้'],['kai','แพ้พี่ก็ร้อง']],
@@ -351,11 +366,12 @@ const TALKS = [
   [['fon','เวลางานซ่อมโดนขัดจังหวะ กลับมาแล้วให้ถอยไปเริ่มก่อนขั้นที่ค้างไว้',1],['aom','อ๋อมถอยจนลืมว่าทำอะไรอยู่']],
   [['ped','เมื่อกี้จุมบอกว่าแมวเล่นไม่เก่ง'],['maew','จุม!!'],['jum','ยังไม่ได้พูดเลย แค่คิด']],
   [['ped','ใครทำไพ่ตกใต้โต๊ะ'],['ploen','ทุกคนอย่าขยับค่ะ ขอนับไพ่'],['ped','ล้อเล่น ก๊าบ']],
-  [['ped','เป็ดเห็นไพ่ทุกคนหมดแล้วนะ'],['tontoey','งั้นเป็ดอดข้าวเย็น'],['ped','เป็ดตาบอดมาแต่เกิด']],
+  [['ped','ลุงเห็นไพ่ทุกคนหมดแล้วนะ'],['tontoey','งั้นเป็ดอดข้าวเย็น'],['ped','ลุงตาบอดมาแต่เกิด']],
 ];
 
 // a short exchange about somebody who just lost: จุมแกล้งแมว, ต้นเตยปลอบน้อง. Returns true when one was started
 function consoleOrTease(i){ if (i <= 0 || talkQ.length) return false; const id = P[i].id; let l = null;
+  if (typeof teaseTalk === 'function') { l = teaseTalk(id); if (l) banter(l); return !!l; }   // a game with its own lines (talk_*.js)
   if (id === 'maew' && here('jum')) l = pick([[['jum','แมวหน้าแดงแล้ว'],['maew','ไพ่มันกวนแมวก่อน!']],[['jum','แมว ขอแสดงความเสียใจล่วงหน้าทั้งคืนเลยนะ'],['maew','ตาหน้าจุมเจอแน่!']],[['jum','ฝันแมวหมดอายุเมื่อวานหรือเปล่า'],['maew','เงียบไปเลยจุม!']]]);
   else if (isKid(i) && here('tontoey')) l = pick([[['tontoey',P[i].n+'ไม่เป็นไรนะ เดี๋ยวพาไปกินข้าว'],[id,'งั้นแพ้อีกตาก็ได้']],[['tontoey',P[i].n+'เอาไข่ดาวเพิ่มไหม จะได้มีแรง'],[id,'สองฟองนะ']]]);
   else if (id === 'jum' && here('maew')) l = [['maew','จุม! วิ่งหนีไม่ทันแล้วสิ'],['jum','แค่ผูกเชือกรองเท้าอยู่หรอก']];
@@ -366,7 +382,7 @@ function consoleOrTease(i){ if (i <= 0 || talkQ.length) return false; const id =
 const danceOne = (i, sec) => i > 0 && SEATS[i].ch.dance(per(i).dance, sec);
 function party(sec, seated = BOTS){ seated.forEach(i => danceOne(i, sec)); SQUAD.forEach(i => danceOne(i, sec)); }
 const HYPE = { maew:'ลุ้นจนนั่งไม่ติดแล้ว!', jum:'ลุกเลย ๆ ขาสั่นหมดแล้ว!', ploen:'ขออนุญาตเต้นหนึ่งนาทีค่ะ', tontoey:'ใครเต้นสวย ต้นเตยเลี้ยงของหวาน!', baitoey:'กำลังโหลดท่าเต้น… เสร็จแล้ว!', fluke:'กางปีก! ขอทางวิ่งหน่อย!', ped:'ก๊าบ ๆ ๆ ส่ายหาง!', fon:'ขยับตัวหน่อย ลดความเครียด', aom:'เต้นทำไมนะ… แต่เต้นด้วย', jay:'ยิงจุดโทษแล้ว! ลุ้น!!', kai:'สาว ๆ ดูพี่ไก่ทางนี้!' };
-function hype(){ const up = [...BOTS, ...SQUAD].filter(i => SEATS[i].ch.dancing); if (!up.length) return; const i = pick(up); sayNow(i, HYPE[P[i].id]); }
+function hype(){ const up = [...BOTS, ...SQUAD].filter(i => SEATS[i].ch.dancing && HYPE[P[i].id]); if (!up.length) return; const i = pick(up); sayNow(i, HYPE[P[i].id]); }
 
 // ---- ต้นเตยเลี้ยงข้าว: กะเพราไข่ดาว, one plate each, juniors get two eggs
 let meals = [];
@@ -379,6 +395,7 @@ function plate(eggs){ const g = new THREE.Group(), add = (geo, m, x, y, z, sx = 
 function clearMeals(){ meals.forEach(m => scene.remove(m)); meals = []; }
 function treat(){ if (meals.length || !here('tontoey')) return false;
   for (const i of ALL) { const m = plate(isKid(i) ? 2 : 1), to = i ? SEATS[i].at(.43, .42) : new THREE.Vector3(.44,TOP,TR*.86); m.position.copy(to); m.position.y += .7; scene.add(m); meals.push(m); slide(m, to, .6, 500+i*110); }
+  if (typeof treatTalk === 'function') { const t = treatTalk(); flash(t.flash); hush(); banter(t.say); [...SQUAD, ...ALL].filter(isKid).forEach(i => emote(i,'cheer',2.4)); return true; }
   flash('🍳 ต้นเตยเลี้ยงข้าวทั้งวง!'); const kids = shuffle(KIDS.filter(here)), k = kids[0];
   hush(); banter([['tontoey', pick(['กะเพราไข่ดาวทั้งวง ต้นเตยเลี้ยงเอง!','พักกินข้าวก่อน มื้อนี้ต้นเตยจ่าย!'])], [k, { aom:'ขอบคุณนะ… เอ๊ะ จานนี้ของอ๋อมหรือของเจ', jay:'ไข่ดาวกลมเหมือนลูกบอลเลย!', baitoey:'ข้าวมาแล้ว ระบบกลับมาทำงานปกติ', fluke:'อาหารบนเครื่องยังไม่อร่อยเท่านี้!' }[k]], ['tontoey','น้อง ๆ ได้ไข่ดาวสองฟองนะ'], ...(k !== 'aom' && here('maew') ? [['maew','แล้วแมวล่ะ! แมวก็อยากได้สองฟอง']] : [])]);
   [...SQUAD, ...ALL].filter(isKid).forEach(i => emote(i,'cheer',2.4)); return true; }
@@ -416,7 +433,7 @@ const LINES = {
   maew: { win:['เลขนี้แมวฝันเห็นเมื่อคืน!','ดวงมาแล้ว อย่าเพิ่งขวาง'], lose:['ดวงแมวเข้าอู่ซ่อม','ไพ่ใบนี้ไม่อยู่ในฝันนี่นา'], pok:['ป๊อก! งวดนี้ซื้อเลขนี้เลย','แมวบอกแล้วว่าวันนี้วันแมว'], hit:['ขออีกใบ ดวงบอกให้จั่ว','จั่ว! เลขท้ายยังไม่สวย'], stay:['พอแล้ว เลขนี้สวย'], deal:['แมวเป็นเจ้ามือ จุดธูปแป๊บ'], end:['แมวดูดวงมาแล้ว บอกแล้วว่าชนะ'], last:['คืนนี้แมวนอนไม่ฝันแล้วนะ'] },
   ploen:{ win:['ตรงตามแผนค่ะ','ลงบัญชีรับเรียบร้อยค่ะ'], lose:['ขอตรวจซ้ำค่ะ เพลินว่าแต้มนี้ผิด','รายการนี้ไม่มีในงบค่ะ'], pok:['ป๊อกค่ะ! เซ็นรับด้วยนะคะ'], hit:['ขอเบิกเพิ่มหนึ่งใบค่ะ'], stay:['พอค่ะ อยู่ในเกณฑ์แล้ว'], deal:['เพลินแจกนะคะ นับครบ 52 ใบแล้วค่ะ'], end:['ชนะตามแผนซ่อมบำรุงค่ะ'], last:['เพลินขอแก้แผนใหม่ทั้งฉบับค่ะ'] },
   jum:  { win:['เข้าเส้นชัย!','เพซนี้ใครจะตามทัน'], lose:['สะดุดเชือกรองเท้าตัวเอง!','โดนแซงโค้งสุดท้าย'], pok:['ป๊อก! ออกตัวแรงมาก'], hit:['จั่ว! ยังวิ่งไหว'], stay:['พอ! เก็บแรงไว้'], deal:['จุมแจกเอง แป๊บเดียวครบวง'], end:['เข้าเส้นชัยคนแรก!'], last:['เดี๋ยววิ่งสิบรอบลบความอาย!'] },
-  ped:  { pok:['ป๊อก! เป็ดบินได้แล้ว'], win:['เป็ดลอยลำ!','ก๊าบ ๆ เบี้ยมาแล้ว'], lose:['ใครสลับไพ่เป็ด! อ๋อ เป็ดสลับเอง'], hit:['จั่ว! ไม่รู้แต้มตัวเองหรอก'], stay:['พอ… หรือไม่พอดีนะ'], deal:['เป็ดแจกเอง นับไม่ครบไม่รู้ด้วย'] },
+  ped:  { pok:['ป๊อก! ลุงบินได้แล้ว'], win:['ลุงลอยลำ!','ก๊าบ ๆ เบี้ยมาแล้ว'], lose:['ใครสลับไพ่ลุง! อ๋อ ลุงสลับเอง'], hit:['จั่ว! ไม่รู้แต้มตัวเองหรอก'], stay:['พอ… หรือไม่พอดีนะ'], deal:['ลุงแจกเอง นับไม่ครบไม่รู้ด้วย'] },
   baitoey:{ win:['หอมหวานเหมือนใบเตย','คอมไพล์ผ่านแล้ว!'], lose:['ตานี้มีบั๊กแน่ ๆ','ขอย้อนเวอร์ชันได้ไหม'], pok:['ป๊อก! รันรอบเดียวผ่าน'], hit:['ขอเพิ่มหน่วยความจำอีกใบ'], stay:['พอแล้ว อย่าแก้โค้ดที่ยังทำงานได้'], deal:['สุ่มไพ่ด้วยมือ ไม่ต้องเขียนโปรแกรม'] },
   fluke:{ win:['ฟลุ๊คล้วน ๆ','ไต่ระดับแล้ว!'], lose:['รอบนี้ไม่ฟลุ๊ค','แรงยกหายหมดเลย'], pok:['ป๊อก! ฟลุ๊คอีกแล้ว','ป๊อก! ล้อพ้นพื้น!'], hit:['เร่งเครื่องอีกใบ!'], stay:['รักษาระดับไว้ตรงนี้'], deal:['ผู้โดยสารโปรดรัดเข็มขัด จะแจกแล้ว'] },
   tontoey:{ win:['ได้เบี้ยมาก็เลี้ยงข้าวหมดอยู่ดี','งบเลี้ยงข้าวเพิ่มแล้ว!'], lose:['ไปวิ่งแก้เคล็ดก่อน','ไม่เป็นไร เลี้ยงเพื่อน'], pok:['ป๊อก! มื้อนี้เพิ่มของหวาน!'], hit:['ขอเพิ่มอีกใบ เหมือนขอข้าวเพิ่ม'], stay:['อิ่มแล้ว พอ'], deal:['ต้นเตยแจกเอง ใครหิวบอกนะ'], end:['ชนะแล้ว! ไปกินข้าวกัน ต้นเตยเลี้ยง'], last:['แพ้แล้วยังเลี้ยงข้าวเหมือนเดิมนะ'] },
@@ -438,7 +455,7 @@ const CLAIM = {
   tontoey:{ hi:['บอกไว้ก่อนนะ{n} มือต้นเตยดีจริง','{n}ระวังหน่อย ต้นเตยไพ่สวย'], lo:['ตานี้{n}น่าจะได้ ต้นเตยไพ่ไม่ดีเลย','ไพ่ต้นเตยหิวข้าว ไม่มีแรง'] },
   baitoey:{ hi:['ทดสอบแล้ว มือนี้ไม่มีบั๊ก','{n}แพ้แน่ คำนวณไว้แล้ว'], lo:['มือนี้ขึ้นจอฟ้าเลย','แต้มติดลบได้ไหมเนี่ย'] },
   fluke:{ hi:['มือนี้บินสูงมาก {n}ตามไม่ทันหรอก','ไฟเขียวทุกดวง พร้อมขึ้น'], lo:['เครื่องดับกลางรันเวย์','มือนี้ต้องเข้าอู่ซ่อมใหญ่'] },
-  ped:{ hi:['เป็ดได้เก้า! …หรือหกนะ','{n}จั่วเถอะ เชื่อเป็ด'], lo:['เป็ดบอดสนิท ก๊าบ','เป็ดแพ้แล้ว {n}ไม่ต้องจั่วหรอก'] },
+  ped:{ hi:['ลุงได้เก้า! …หรือหกนะ','{n}จั่วเถอะ เชื่อลุง'], lo:['ลุงบอดสนิท ก๊าบ','ลุงแพ้แล้ว {n}ไม่ต้องจั่วหรอก'] },
   fon:{ hi:['พี่ฝนมั่นใจ แต่ไม่ได้มั่นใจเกินนะ','{n}อย่าเพิ่งรีบตัดสินใจ มือพี่ดี'], lo:['พี่ฝนประเมินแล้ว เสี่ยงมาก','มือนี้ขอเขียนรายงานเลย'] },
 };
 function claim(i, to){ const p = per(i), strong = evalHand(S.hands[i]).pts >= 6, lie = Math.random() < p.lie, c = CLAIM[P[i].id][strong !== lie ? 'hi' : 'lo'];
@@ -528,7 +545,7 @@ renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.1
     if (now > (s.eye||0)) { s.eye = now+1.6+Math.random()*2.6; s.gz = Math.random() < .62 ? 0 : Math.random() < .6 ? 1 : 2; }
     const f = speaker > 0 && speaker !== i ? speaker : S && !S.over && s.gz === 2 && S.turn !== i ? S.turn : -1, over = !S || S.over;
     s.ch.look(f > 0 ? SEATS[f].ch.headWorld() : f === 0 || over && s.gz ? cam.position : s.gz === 1 ? v.set(0,TOP,TC).clone() : s.fanG.position); s.ch.update(dt);
-    place(s.tag, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); s.tag.style.visibility = speaker === i ? 'hidden' : ''; if (speaker === i) place(s.bub, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); }
+    place(s.tag, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); s.tag.style.visibility = speaker === i || chorusOn ? 'hidden' : ''; if (speaker === i || chorusOn) place(s.bub, ...scr(s.pos[0], SEAT_Y+s.ch.height*.76, s.pos[2]), .5, 1); }
   squadTick(dt); renderer.render(scene, cam); });
 
 window.__game = { get S(){ return S; }, SEATS, P, newGame, renderer, scene, cam, SQUAD, party, hype, treat, claim, chat, talkQ, TALKS, CLAIM, PERSONA, here };

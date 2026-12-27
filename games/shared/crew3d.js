@@ -5,8 +5,8 @@
   const FACE = { maew: { mouth: [1.262, .172], chin: [1.2, .15] }, ploen: { mouth: [1.252, .192], chin: [1.175, .155] }, jum: { mouth: [1.375, .12], chin: [1.31, .115] }, ped: { mouth: [1.205, .19], chin: [1.14, .186] },
     // 26 Dec: card table guests. cz = how far the belly keeps the hands in front; head = [y0, y1, radius] when the head is skinned to the neck bone
     baitoey: { mouth: [1.42, .16], chin: [1.36, .136], cz: .14 }, fluke: { mouth: [1.365, .187], chin: [1.29, .178], cz: .25 }, tontoey: { mouth: [1.28, .178], chin: [1.22, .147], cz: .16, head: [1.2, 1.62, .19] }, fon: { mouth: [1.28, .199], chin: [1.21, .187], cz: .24 },
-    // stiff = arms are fused to the open jacket in the mesh: they stay in the bind pose and move with the body (standing cheer squad only)
-    aom: { mouth: [1.3, .205], chin: [1.24, .179], cz: .2, stiff: 1 }, jay: { mouth: [1.31, .182], chin: [1.25, .193], cz: .25, stiff: 1 }, kai: { mouth: [1.28, .166], chin: [1.22, .157], cz: .2, stiff: 1 } };
+    // aom, jay, kai: arms cut free from the jacket by source/crew3d/free_arms.py (27 Dec)
+    aom: { mouth: [1.3, .205], chin: [1.24, .179], cz: .2, cut: 1 }, jay: { mouth: [1.31, .182], chin: [1.25, .193], cz: .25, cut: 1 }, kai: { mouth: [1.28, .166], chin: [1.22, .157], cz: .2, cut: 1 } };
   const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
   const cache = {};
   function base(id) {
@@ -16,7 +16,7 @@
     const w = f(dec(D.w, Uint8Array), 1 / 255); for (let i = 0; i < w.length; i += 4) { const s = w[i] + w[i + 1] + w[i + 2] + w[i + 3] || 1; for (let k = 0; k < 4; k++) w[i + k] /= s; }
     g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setIndex(new THREE.BufferAttribute(dec(D.i, Uint16Array), 1));
     const tex = (b, srgb) => { const im = new Image(), t = new THREE.Texture(im); t.flipY = false; t.anisotropy = 4; if (srgb) t.encoding = THREE.sRGBEncoding; im.onload = () => { t.needsUpdate = true; }; im.src = 'data:image/jpeg;base64,' + b; return t; };
-    const mat = new THREE.MeshStandardMaterial({ map: tex(D.map, 1), normalMap: tex(D.nm), roughness: .72, metalness: 0, skinning: true });
+    const mat = new THREE.MeshStandardMaterial({ map: tex(D.map, 1), normalMap: tex(D.nm), roughness: .72, metalness: 0, skinning: true }); if (FACE[id].cut) mat.side = THREE.DoubleSide;
     const B = D.bones.map(b => ({ n: b[0], p: b[1], pos: V(...b[2]), q: new THREE.Quaternion(...b[3]) })), ix = {}; B.forEach((b, i) => ix[b.n] = i);
     const inv = B.map(b => new THREE.Matrix4().compose(b.pos, b.q, V(1, 1, 1)).invert());
     const clips = {}; for (const k in D.clips) { const c = D.clips[k], q = {}; for (const n in c.q) q[ix[n]] = dec(c.q[n], Int16Array); clips[k] = { d: c.d, f: c.f, y: c.y, q }; }
@@ -33,7 +33,7 @@
     const D = B.map(Q), set = new Array(n).fill(false), pos = B.map(b => b.pos.clone()), LQ = B.map(Q), hipsRest = B[0].pos, fp = FACE[id];
     const side = [1, -1].map(s => { const p = s > 0 ? 'Left' : 'Right', a = ix[p + 'Arm'], e = ix[p + 'ForeArm'], h = ix[p + 'Hand'], d1 = B[e].pos.clone().sub(B[a].pos), d2 = B[h].pos.clone().sub(B[e].pos), f = d2.clone().normalize(), pn = (s > 0 ? f.clone().cross(FWD) : FWD.clone().cross(f)).normalize();
       const fing = B.map((b, i) => [i, b.n]).filter(b => b[1].startsWith(p + 'Hand') && /(Index|Middle|Ring|Pinky)\d/.test(b[1])).map(b => [b[0], +b[1].slice(-1)]), th = B.map((b, i) => [i, b.n]).filter(b => b[1].startsWith(p + 'HandThumb')).map(b => b[0]);
-      return { s, a, e, h, l1: d1.length(), l2: d2.length(), rb1: basis(d1, d1.clone().cross(FWD)).invert(), rb2: basis(d2, d2.clone().cross(FWD)).invert(), rbh: basis(f, pn).invert(), axis: f.clone().cross(pn).normalize(), fing, th, w: V(s * .3, .7, .1), f: V(0, -1, 0), p: V(-s, 0, 0), curl: .3, tw: V(0, 0, 0), tf: V(0, 0, 0), tp: V(0, 0, 0), tc: .3, hard: 0 }; });
+      const mb = B.find(b => b.n === p + 'HandMiddle1'), hl = mb ? mb.pos.distanceTo(B[h].pos) : .1; return { s, a, e, h, hl, l1: d1.length(), l2: d2.length(), rb1: basis(d1, d1.clone().cross(FWD)).invert(), rb2: basis(d2, d2.clone().cross(FWD)).invert(), rbh: basis(f, pn).invert(), axis: f.clone().cross(pn).normalize(), oax: FWD.clone().addScaledVector(f, -f.z).cross(pn).normalize(), opp: 0, to: 0, fing, th, w: V(s * .3, .7, .1), f: V(0, -1, 0), p: V(-s, 0, 0), curl: .3, tw: V(0, 0, 0), tf: V(0, 0, 0), tp: V(0, 0, 0), tc: .3, hard: 0 }; });
     const L = side[0], R = side[1], legs = [1, -1].map(s => { const p = s > 0 ? 'Left' : 'Right', u = ix[p + 'UpLeg'], k = ix[p + 'Leg'], f = ix[p + 'Foot']; return { s, u, k, f, d1: B[k].pos.clone().sub(B[u].pos).normalize(), d2: B[f].pos.clone().sub(B[k].pos).normalize() }; });
     const S = { sit: 0, sitT: 0, seat: .6, table: 0, t: Math.random() * 20, lean: 0, leanT: 0, twist: 0, twistT: 0, roll: 0, rollT: 0, hy: 0, hp: 0, hr: 0, clip: null, cw: 0, ct: 0, act: '', at: 0, ad: 0, talk: 0, drunk: 0, out: 0, outT: 0, lookW: null, glass: null, fan: null, dk: -1, th: null, shake: 0, dn: null };
     const tmp = V(0, 0, 0), q1 = Q(), q2 = Q(), eu = new THREE.Euler();
@@ -92,8 +92,10 @@
         else if (dk === 'hips') W(V(s * (sx + .1), hipY + .13, .08), V(-s * .7, -.3, .5), V(-s * .4, -.3, -1), .4);
         else W(V(s * (sx + .1), y - .04 + Math.sin(bt + s * 1.2) * .13, cz + .1), V(s * .35, 1, .15), V(-s * .2, .1, 1), .12); }
       // ---- cards in the left hand: the fan is placed first, the hand follows it
-      if (S.fan) { const piv = V(.07 + (dr * Math.sin(t)) * .01, tb + .125 + br * .003 - (S.out * .1), cz + .16), f = V(-.25, .93, .28).normalize(), p = V(-.05, .28, -1).normalize(); if (S.out < .5) { hand(L, piv.clone().addScaledVector(f, -.1).addScaledVector(p, -.026), f, p, .55); L.hard = 1; }
-        S.fan.visible = S.out < .5; S.fan.position.copy(root.localToWorld(piv)); S.fan.quaternion.copy(root.quaternion).multiply(q1.setFromEuler(eu.set(.3, 0, .12))); }
+      // fingers lie slanted behind the cards, palm to the player, thumb over the faces; a fan out of reach is pulled toward the shoulder
+      L.to = 0; if (S.fan) { const sx = Math.abs(pos[L.a].x), fq = Q().setFromEuler(eu.set(.3, .3, .1)), f = V(-.86, .5, 0).applyQuaternion(fq), p = V(0, 0, -1).applyQuaternion(fq), u = V(.5, .86, 0).applyQuaternion(fq);
+        const piv = V(.05 + Math.max(0, sx - .17) * .6 + dr * Math.sin(t) * .01, tb + .115 + br * .003 - S.out * .1, cz + .13), w = piv.clone().addScaledVector(f, -clamp(L.hl * 1.05, .07, .14)).addScaledVector(u, .012).addScaledVector(p, -.024), d = w.clone().sub(pos[L.a]), mx = (L.l1 + L.l2) * .93; if (d.length() > mx) { d.multiplyScalar(mx / d.length() - 1); w.add(d); piv.add(d); }
+        if (S.out < .5) { hand(L, w, f, p, .2); L.hard = 1; L.to = 1; } S.piv = piv; S.fan.visible = S.out < .5; S.fan.position.copy(root.localToWorld(piv.clone())); S.fan.quaternion.copy(root.quaternion).multiply(fq); }
       // ---- glass in the right hand
       if (S.glass) { const G = S.glass, home = toModel(G.home); let c = home.clone().setY(home.y + GH), a = 0;
         if (S.dk >= 0) { S.dk += dt; const u = S.dk, lift = sm((u - .55) / .8) * sm((3.75 - u) / .75); a = dkA * .95; const m = headPt(...fp.mouth, V(0, 0, 0)).add(V(0, 0, .004)), up = V(0, Math.cos(a), -Math.sin(a)), rd = V(0, -Math.sin(a), -Math.cos(a));
@@ -101,18 +103,18 @@
           R.tw.lerpVectors(keep.w, R.tw, r); R.tf.lerpVectors(keep.f, R.tf, r).normalize(); R.tp.lerpVectors(keep.p, R.tp, r).normalize(); R.tc = lerp(keep.c, R.tc, r); R.hard = r; if (u > 4.3) { S.dk = -1; R.hard = 0; } }
         G.obj.position.copy(root.localToWorld(c.clone().addScaledVector(V(0, Math.cos(a), -Math.sin(a)), -(G.base == null ? GH : G.base)))); G.obj.quaternion.copy(root.quaternion).multiply(q1.setFromAxisAngle(V(1, 0, 0), -a)); S.gc = c; }
       // ---- playing a card: reach to the fan, carry, release
-      if (S.th) { const T = S.th; T.u += dt; const from = V(.03, tb + .2, cz + .16), to = toModel(T.to).setY(tb + .07), sh = pos[R.a], d = to.clone().sub(sh), mx = (R.l1 + R.l2) * .97; if (d.length() > mx) to.copy(sh).addScaledVector(d, mx / d.length()).setY(tb + .07);
+      if (S.th) { const T = S.th; T.u += dt; const from = S.piv ? S.piv.clone().add(V(-.03, .09, .01)) : V(.03, tb + .2, cz + .16), to = toModel(T.to).setY(tb + .07), sh = pos[R.a], d = to.clone().sub(sh), mx = (R.l1 + R.l2) * .97; if (d.length() > mx) to.copy(sh).addScaledVector(d, mx / d.length()).setY(tb + .07);
         const a = sm(T.u / .35), b = sm((T.u - .42) / .42), c = sm((1.35 - T.u) / .4), w = from.clone().lerp(to, b); w.y += Math.sin(b * Math.PI) * .05; const f = V(.45 * (1 - b) + .1, -.1 - .15 * b, 1 - .2 * (1 - b)).normalize(), e = a * c; R.tw.lerp(w.addScaledVector(f, -.16), e); R.tf.lerp(f, e).normalize(); R.tp.lerp(V(.2, -1, 0), e).normalize(); R.tc = lerp(R.tc, .5, e);
         if (!T.g && T.u > .36) { T.g = 1; T.onGrab && T.onGrab(); } if (!T.r && T.u > .84) { T.r = 1; T.onRelease && T.onRelease(); } if (T.u > 1.35) S.th = null; }
       // ---- solve arms
       const hc = A.head.c.clone().sub(B[ix.Head].pos).applyQuaternion(D[ix.Head]).add(pos[ix.Head]), hrd = A.head.r; S.pen = 0;
-      if (!fp.stiff) for (const h of side) { const r = h.hard > 0 ? lerp(k(9), 1, h.hard) : k(9); h.w.lerp(h.tw, r); h.f.lerp(h.tf, r).normalize(); h.p.lerp(h.tp, r).normalize(); h.curl = lerp(h.curl, h.tc, r); if (h === L && !S.fan) L.hard = 0;
+      if (!fp.stiff) for (const h of side) { const r = h.hard > 0 ? lerp(k(9), 1, h.hard) : k(9); h.w.lerp(h.tw, r); h.f.lerp(h.tf, r).normalize(); h.p.lerp(h.tp, r).normalize(); h.curl = lerp(h.curl, h.tc, r); h.opp = lerp(h.opp, h.to, r); if (h === L && !S.fan) L.hard = 0;
         if (!h.hard && S.act !== 'think' && S.act !== 'sick' && S.cw < .5) for (const al of [0, .1, .19]) { const x = h.w.clone().addScaledVector(h.f, al).sub(hc), m = Math.sqrt((x.x / (hrd.x + .05)) ** 2 + (x.y / (hrd.y + .05)) ** 2 + (x.z / (hrd.z + .05)) ** 2); if (m < 1) h.w.add(x.multiplyScalar(1 / Math.max(m, .2) - 1)); }
         const sh = pos[h.a], d = h.w.clone().sub(sh), l = clamp(d.length(), .12, (h.l1 + h.l2) * .995); d.normalize(); const ca = clamp((h.l1 * h.l1 + l * l - h.l2 * h.l2) / (2 * h.l1 * l), -1, 1), pole = V(h.s * .75, -.75, -.35 - .2 * (1 - S.sit)); pole.addScaledVector(d, -pole.dot(d)).normalize();
         const el = sh.clone().addScaledVector(d, h.l1 * ca).addScaledVector(pole, h.l1 * Math.sqrt(1 - ca * ca)), w = sh.clone().addScaledVector(d, l), u1 = el.clone().sub(sh), u2 = w.clone().sub(el), nn = u1.clone().cross(u2).normalize();
         put(h.a, basis(u1, nn).multiply(h.rb1)); const f0 = basis(u2, nn).multiply(h.rb2), H = basis(h.f, h.p).multiply(h.rbh), ax = u2.clone().normalize(), rel = H.clone().multiply(f0.clone().invert()), tw = 2 * Math.atan2(rel.x * ax.x + rel.y * ax.y + rel.z * ax.z, rel.w), tn = Math.atan2(Math.sin(tw), Math.cos(tw));
         put(h.e, q1.setFromAxisAngle(ax, tn * .5).multiply(f0)); put(h.h, H); h.err = w.distanceTo(h.tw);
-        for (const [i, j] of h.fing) put(i, q2.copy(H).multiply(q1.setFromAxisAngle(h.axis, h.curl * (j === 1 ? .7 : j === 2 ? 1.5 : 1.9)))); h.th.forEach((i, j) => put(i, q2.copy(H).multiply(q1.setFromAxisAngle(h.axis, h.curl * .25 * (j + 1)))));
+        for (const [i, j] of h.fing) put(i, q2.copy(H).multiply(q1.setFromAxisAngle(h.axis, h.curl * (j === 1 ? .7 : j === 2 ? 1.5 : 1.9)))); h.th.forEach((i, j) => put(i, q2.copy(H).multiply(q1.setFromAxisAngle(h.axis, h.curl * .25 * (j + 1))).multiply(q1.setFromAxisAngle(h.oax, h.opp * (.45 + .22 * j)))));
         pos[h.e].copy(el); pos[h.h].copy(w); }
       for (let i = 1; i < n; i++) fk(i);
       // ---- write local rotations, blending the walk / run clip
