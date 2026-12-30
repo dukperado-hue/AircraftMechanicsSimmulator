@@ -6,7 +6,9 @@
     // 26 Dec: card table guests. cz = how far the belly keeps the hands in front; head = [y0, y1, radius] when the head is skinned to the neck bone
     baitoey: { mouth: [1.42, .16], chin: [1.36, .136], cz: .14 }, fluke: { mouth: [1.365, .187], chin: [1.29, .178], cz: .25 }, tontoey: { mouth: [1.28, .178], chin: [1.22, .147], cz: .16, head: [1.2, 1.62, .19] }, fon: { mouth: [1.28, .199], chin: [1.21, .187], cz: .24 },
     // aom, jay, kai: arms cut free from the jacket by source/crew3d/free_arms.py (27 Dec)
-    aom: { mouth: [1.3, .205], chin: [1.24, .179], cz: .2, cut: 1 }, jay: { mouth: [1.31, .182], chin: [1.25, .193], cz: .25, cut: 1 }, kai: { mouth: [1.28, .166], chin: [1.22, .157], cz: .2, cut: 1 } };
+    aom: { mouth: [1.3, .205], chin: [1.24, .179], cz: .2, cut: 1 }, jay: { mouth: [1.31, .182], chin: [1.25, .193], cz: .25, cut: 1 }, kai: { mouth: [1.28, .166], chin: [1.22, .157], cz: .2, cut: 1 },
+    // 28 Dec: the uncle gang, dressed for a night of drinking, big heads (convert_glb.py head scale)
+    jo: { mouth: [1.285, .265], chin: [1.21, .25], cz: .3, hold: [.165, .04] }, singh: { mouth: [1.32, .2], chin: [1.25, .193], cz: .27, hold: [.145, .034] }, bangfai: { mouth: [1.18, .21], chin: [1.11, .197], cz: .25, hold: [.135, .032] } };
   const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
   const cache = {};
   function base(id) {
@@ -31,7 +33,7 @@
     B.forEach((b, i) => { if (b.p >= 0) { const iq = B[b.p].q.clone().invert(); bones[i].position.copy(b.pos).sub(B[b.p].pos).applyQuaternion(iq); bones[b.p].add(bones[i]); } });
     const mesh = new THREE.SkinnedMesh(A.g, A.mat), root = new THREE.Group(); mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones, A.inv), new THREE.Matrix4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; root.add(mesh);
     const D = B.map(Q), set = new Array(n).fill(false), pos = B.map(b => b.pos.clone()), LQ = B.map(Q), hipsRest = B[0].pos, fp = FACE[id];
-    const side = [1, -1].map(s => { const p = s > 0 ? 'Left' : 'Right', a = ix[p + 'Arm'], e = ix[p + 'ForeArm'], h = ix[p + 'Hand'], d1 = B[e].pos.clone().sub(B[a].pos), d2 = B[h].pos.clone().sub(B[e].pos), f = d2.clone().normalize(), pn = (s > 0 ? f.clone().cross(FWD) : FWD.clone().cross(f)).normalize();
+    const HOLD = fp.hold || [.1, .02], side = [1, -1].map(s => { const p = s > 0 ? 'Left' : 'Right', a = ix[p + 'Arm'], e = ix[p + 'ForeArm'], h = ix[p + 'Hand'], d1 = B[e].pos.clone().sub(B[a].pos), d2 = B[h].pos.clone().sub(B[e].pos), f = d2.clone().normalize(), pn = (s > 0 ? f.clone().cross(FWD) : FWD.clone().cross(f)).normalize();
       const fing = B.map((b, i) => [i, b.n]).filter(b => b[1].startsWith(p + 'Hand') && /(Index|Middle|Ring|Pinky)\d/.test(b[1])).map(b => [b[0], +b[1].slice(-1)]), th = B.map((b, i) => [i, b.n]).filter(b => b[1].startsWith(p + 'HandThumb')).map(b => b[0]);
       const mb = B.find(b => b.n === p + 'HandMiddle1'), hl = mb ? mb.pos.distanceTo(B[h].pos) : .1; return { s, a, e, h, hl, l1: d1.length(), l2: d2.length(), rb1: basis(d1, d1.clone().cross(FWD)).invert(), rb2: basis(d2, d2.clone().cross(FWD)).invert(), rbh: basis(f, pn).invert(), axis: f.clone().cross(pn).normalize(), oax: FWD.clone().addScaledVector(f, -f.z).cross(pn).normalize(), opp: 0, to: 0, fing, th, w: V(s * .3, .7, .1), f: V(0, -1, 0), p: V(-s, 0, 0), curl: .3, tw: V(0, 0, 0), tf: V(0, 0, 0), tp: V(0, 0, 0), tc: .3, hard: 0 }; });
     const L = side[0], R = side[1], legs = [1, -1].map(s => { const p = s > 0 ? 'Left' : 'Right', u = ix[p + 'UpLeg'], k = ix[p + 'Leg'], f = ix[p + 'Foot']; return { s, u, k, f, d1: B[k].pos.clone().sub(B[u].pos).normalize(), d2: B[f].pos.clone().sub(B[k].pos).normalize() }; });
@@ -43,9 +45,10 @@
     const toModel = v => root.worldToLocal(v.clone());
     function hand(h, w, f, p, c) { h.tw.copy(w); h.tf.copy(f).normalize(); h.tp.copy(p).normalize(); h.tc = c; }
     // hand frame that wraps a glass whose centre is g and whose tilt is a (top leans toward the face)
-    function grip(h, g, a, inward) { const s = h.s, f = V(-s * inward, 0, Math.sqrt(1 - inward * inward)), p = s > 0 ? f.clone().cross(UP) : UP.clone().cross(f); q1.setFromAxisAngle(V(1, 0, 0), -a); f.applyQuaternion(q1); p.applyQuaternion(q1); hand(h, g.clone().addScaledVector(f, -.1).addScaledVector(p, -(GR + .02)), f, p, 1.05); }
+    function grip(h, g, a, inward) { const s = h.s, f = V(-s * inward, 0, Math.sqrt(1 - inward * inward)), p = s > 0 ? f.clone().cross(UP) : UP.clone().cross(f); q1.setFromAxisAngle(V(1, 0, 0), -a); f.applyQuaternion(q1); p.applyQuaternion(q1); hand(h, g.clone().addScaledVector(f, -HOLD[0]).addScaledVector(p, -(GR + HOLD[1])), f, p, 1.05); }
     // ---- dancing: stand up, step back from the stool, dance, sit down again. S.dn = {k: kind, u: seconds, d: length, bp: place on the floor}
     function endDance() { const N = S.dn; if (!N) return; S.dn = null; root.position.copy(N.bp); S.sitT = N.sit; S.table = N.table; root.updateWorldMatrix(true, false); }
+    let paintBlush = null;
     function pose(dt) {
       let dnE = 0, dk = ''; if (S.dn) { const N = S.dn; N.u += dt; if (N.u >= N.d) endDance(); else { dk = N.k; dnE = sm(N.u / .6) * sm((N.d - N.u) / .6); const back = N.sit ? .3 * dnE : 0; root.position.copy(N.bp).addScaledVector(tmp.set(0, 0, -1).applyQuaternion(root.quaternion), back); if (N.sit) S.sitT = N.d - N.u < .55 ? 1 : 0; root.updateWorldMatrix(true, false); } }
       const t = S.t += dt, k = r => 1 - Math.exp(-dt * r), tb = S.table, seated = S.sitT > .5; S.sit += (S.sitT - S.sit) * k(6); S.out += (S.outT - S.out) * k(2.2);
@@ -55,7 +58,8 @@
       // ---- spine + head targets
       let lean = seated ? .1 : .02, twist = 0, roll = 0, hp = 0, hy = 0, hr = 0; const br = Math.sin(t * 1.5);
       if (S.lookW) { const l = toModel(S.lookW).sub(tmp.copy(pos[ix.Head]).setY(pos[ix.Head].y + .12)); hy = clamp(Math.atan2(l.x, l.z), -1, 1); hp = clamp(-Math.atan2(l.y, Math.hypot(l.x, l.z)), -.25, .42); }
-      if (act === 'cheer') { lean = -.06; hp = -.18; } if (act === 'shock') { lean = -.16; hp = -.08; } if (act === 'angry') { lean = .2; hp = .05; } if (act === 'laugh') { lean = -.08 + Math.sin(t * 13) * .02; hp = -.16; } if (act === 'sick') { lean = .28; hp = .35; } if (act === 'think') { lean = .14; hr = -.1; hp = .16; }
+      if (act === 'cheer') { lean = -.06; hp = -.18; } if (act === 'shock') { lean = -.16; hp = -.08; } if (act === 'angry') { lean = .2; hp = .05; } if (act === 'laugh') { lean = -.08 + Math.sin(t * 13) * .02; hp = -.16; } if (act === 'sick') { lean = .28; hp = .35; } if (act === 'think') { lean = .14; hr = -.1; hp = .16; } if (act === 'shy') { lean = .12; hy *= .25; hp = .26; hr = .2; twist = Math.sin(t * 3.2) * .16; }
+      if (paintBlush) paintBlush(Math.max(S.bk || 0, act === 'shy' ? .9 : 0));
       if (talking) { hp += Math.sin(t * 5.1) * .04; hr += Math.sin(t * 2.3) * .05; }
       const bt = t * 5.45, sb = Math.sin(bt); if (dnE > 0) { const e = dnE; roll += sb * e * (dk === 'fly' ? .34 : dk === 'robot' ? 0 : .2); twist += e * (dk === 'robot' ? Math.sign(sb) * .35 : dk === 'hips' ? sb * .75 : sb * .4); lean = lerp(lean, dk === 'jog' ? .12 : -.02, e); hr += -sb * .16 * e; hp -= .08 * e; }
       const dr = S.drunk; twist += Math.sin(t * .35) * .015; roll += Math.sin(t * 1.1) * .11 * dr; lean += Math.sin(t * .8) * .05 * dr + dr * .05; hr += Math.sin(t * 1.1 - .7) * .16 * dr; hp += dr * .1;
@@ -81,6 +85,7 @@
           if (act === 'cheer' && free) W(V(s * (sx + .2), y + .3 + Math.sin(t * 9) * .035, .12), V(0, 1, .1), V(-s * .3, 0, 1), 1.5);
           if (act === 'shock' && free) W(V(s * (sx + .08), y + .02, cz + .12), V(s * .1, 1, .1), V(0, .1, 1), .1);
           if (act === 'angry' && s < 0) W(V(s * (sx + .02), (tb || y - .2) + .05 + Math.abs(Math.sin(S.at * 5)) * .12, cz + .16), V(-s * .3, -.1, 1), V(-s, -.1, 0), 1.5);
+          if (act === 'shy' && free) W(headPt(fp.mouth[0] - .02, A.head.c.z + A.head.r.z * .55, V(0, 0, 0)).add(V(s * (A.head.r.x * .8 + .02), -.09, .02)), V(-s * .12, 1, -.05), V(-s, 0, -.35), .25);
           if (act === 'laugh' && free) W(V(s * .12, y - .2, cz + .04), V(-s, .1, -.1), V(0, .1, -1), .3);
           if ((act === 'think' || act === 'sick') && s < 0) { const c = headPt(...(act === 'think' ? fp.chin : fp.mouth), V(0, 0, 0)), f = act === 'think' ? V(.35, .9, .05).normalize() : V(.8, .55, .1).normalize(); if (act === 'think') W(c.addScaledVector(f, -.125).add(V(-.012, -.012, .03)), f, V(.1, .1, -1), 1.35); else W(c.addScaledVector(f, -.13).add(V(0, 0, .035)), f, V(0, 0, -1), .25); }
         } }
@@ -98,12 +103,12 @@
         if (S.out < .5) { hand(L, w, f, p, .2); L.hard = 1; L.to = 1; } S.piv = piv; S.fan.visible = S.out < .5; S.fan.position.copy(root.localToWorld(piv.clone())); S.fan.quaternion.copy(root.quaternion).multiply(fq); }
       // ---- glass in the right hand
       if (S.glass) { const G = S.glass, home = toModel(G.home); let c = home.clone().setY(home.y + GH), a = 0;
-        if (S.dk >= 0) { S.dk += dt; const u = S.dk, lift = sm((u - .55) / .8) * sm((3.75 - u) / .75); a = dkA * .95; const m = headPt(...fp.mouth, V(0, 0, 0)).add(V(0, 0, .004)), up = V(0, Math.cos(a), -Math.sin(a)), rd = V(0, -Math.sin(a), -Math.cos(a));
+        if (S.dk >= 0) { S.dk += dt * (S.dkr || 1); const u = S.dk, lift = sm((u - .55) / .8) * sm((3.75 - u) / .75); a = dkA * .95; const m = headPt(...fp.mouth, V(0, 0, 0)).add(V(0, 0, .004)), up = V(0, Math.cos(a), -Math.sin(a)), rd = V(0, -Math.sin(a), -Math.cos(a));
           const at = m.addScaledVector(up, -GH).addScaledVector(rd, -GR); c.lerp(at, lift); c.z += Math.sin(lift * Math.PI) * .05; const keep = { w: R.tw.clone(), f: R.tf.clone(), p: R.tp.clone(), c: R.tc }; grip(R, c, a, lerp(.45, .8, lift)); const r = sm(u / .5) * sm((4.3 - u) / .5);
           R.tw.lerpVectors(keep.w, R.tw, r); R.tf.lerpVectors(keep.f, R.tf, r).normalize(); R.tp.lerpVectors(keep.p, R.tp, r).normalize(); R.tc = lerp(keep.c, R.tc, r); R.hard = r; if (u > 4.3) { S.dk = -1; R.hard = 0; } }
         G.obj.position.copy(root.localToWorld(c.clone().addScaledVector(V(0, Math.cos(a), -Math.sin(a)), -(G.base == null ? GH : G.base)))); G.obj.quaternion.copy(root.quaternion).multiply(q1.setFromAxisAngle(V(1, 0, 0), -a)); S.gc = c; }
       // ---- playing a card: reach to the fan, carry, release
-      if (S.th) { const T = S.th; T.u += dt; const from = S.piv ? S.piv.clone().add(V(-.03, .09, .01)) : V(.03, tb + .2, cz + .16), to = toModel(T.to).setY(tb + .07), sh = pos[R.a], d = to.clone().sub(sh), mx = (R.l1 + R.l2) * .97; if (d.length() > mx) to.copy(sh).addScaledVector(d, mx / d.length()).setY(tb + .07);
+      if (S.th) { const T = S.th; T.u += dt * (T.rate || 1); const from = T.from ? T.from.clone() : S.piv ? S.piv.clone().add(V(-.03, .09, .01)) : V(.03, tb + .2, cz + .16), to = toModel(T.to).setY(tb + .07), sh = pos[R.a], d = to.clone().sub(sh), mx = (R.l1 + R.l2) * .97; if (d.length() > mx) to.copy(sh).addScaledVector(d, mx / d.length()).setY(tb + .07);
         const a = sm(T.u / .35), b = sm((T.u - .42) / .42), c = sm((1.35 - T.u) / .4), w = from.clone().lerp(to, b); w.y += Math.sin(b * Math.PI) * .05; const f = V(.45 * (1 - b) + .1, -.1 - .15 * b, 1 - .2 * (1 - b)).normalize(), e = a * c; R.tw.lerp(w.addScaledVector(f, -.16), e); R.tf.lerp(f, e).normalize(); R.tp.lerp(V(.2, -1, 0), e).normalize(); R.tc = lerp(R.tc, .5, e);
         if (!T.g && T.u > .36) { T.g = 1; T.onGrab && T.onGrab(); } if (!T.r && T.u > .84) { T.r = 1; T.onRelease && T.onRelease(); } if (T.u > 1.35) S.th = null; }
       // ---- solve arms
@@ -126,14 +131,19 @@
     }
     const ch = { id, root, mesh, S, side, bones, height: A.D.h, anim: '',
       sit(seat, table) { S.sitT = 1; if (S.sit < .001 && !S.warm) { S.sit = 1; } S.seat = seat; S.table = table || 0; return ch; }, stand() { S.sitT = 0; S.table = 0; return ch; }, move(m, rate) { S.clip = m === 'walk' ? 'Walking' : m === 'run' ? 'Running' : null; S.rate = rate || 1; },
-      look(w) { S.lookW = w || null; }, dance(kind, sec) { if (S.fan || S.th || S.dk >= 0 || S.dn || S.out > .3) return false; S.act = ''; S.dn = { k: kind || 'wave', u: 0, d: sec || 4, bp: root.position.clone(), sit: S.sitT, table: S.table }; S.table = 0; return true; }, endDance, get dancing() { return !!S.dn; }, act(a, sec) { if (S.dn) return; S.act = a; S.at = 0; S.ad = sec || 2.6; }, say(sec) { S.talk = sec; }, shake(s) { S.shake = s || .6; }, setGlass(obj, home, baseH) { S.glass = obj ? { obj, home: home.clone(), base: baseH } : null; }, setFan(o) { if (o) endDance(); S.fan = o; },
-      drink() { if (S.dk < 0 && !S.dn && S.glass && !S.th && S.out < .3) { S.act = ''; S.dk = 0; return true; } return false; }, get busy() { return S.dk >= 0 || !!S.th; }, throwCard(to, onGrab, onRelease) { endDance(); S.act = S.act === 'think' ? '' : S.act; S.dk = -1; R.hard = 0; S.th = { u: 0, to: to.clone(), onGrab, onRelease }; },
+      look(w) { S.lookW = w || null; }, dance(kind, sec) { if (S.fan || S.th || S.dk >= 0 || S.dn || S.out > .3) return false; S.act = ''; S.dn = { k: kind || 'wave', u: 0, d: sec || 4, bp: root.position.clone(), sit: S.sitT, table: S.table }; S.table = 0; return true; }, endDance, get dancing() { return !!S.dn; }, act(a, sec) { if (S.dn) return; S.act = a; S.at = 0; S.ad = sec || 2.6; }, say(sec) { S.talk = sec; },
+      blush(k) { S.bk = k; paintBlush(Math.max(k, S.act === 'shy' ? .9 : 0)); }, paintBlush(k) { if ((A.bl || 0) === k) return; A.bl = k; const P = A.g.attributes.position, h = A.head; let c = A.g.attributes.color;
+        if (!c) { const J = A.g.attributes.skinIndex, w = A.bw = new Float32Array(P.count), cx = h.r.x * .5, cy = fp.mouth[0] + .04, rr = h.r.x * .42; for (let i = 0; i < P.count; i++) if (P.getZ(i) > h.c.z + h.r.z * .25 && J.getX(i) === ix.Head) { const d = Math.hypot(Math.abs(P.getX(i)) - cx, P.getY(i) - cy) / rr; if (d < 1) w[i] = (1 - d * d) ** 1.5; }
+          c = new THREE.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3); A.g.setAttribute('color', c); A.mat.vertexColors = true; A.mat.needsUpdate = true; }
+        for (let i = 0; i < P.count; i++) if (A.bw[i]) c.setXYZ(i, 1, 1 - .62 * A.bw[i] * k, 1 - .55 * A.bw[i] * k); c.needsUpdate = true; }, shake(s) { S.shake = s || .6; }, setGlass(obj, home, baseH) { S.glass = obj ? { obj, home: home.clone(), base: baseH } : null; }, setFan(o) { if (o) endDance(); S.fan = o; },
+      drink() { if (S.dk < 0 && !S.dn && S.glass && !S.th && S.out < .3) { S.act = ''; S.dk = 0; return true; } return false; }, get busy() { return S.dk >= 0 || !!S.th; }, throwCard(to, onGrab, onRelease, rate) { endDance(); S.act = S.act === 'think' ? '' : S.act; S.dk = -1; R.hard = 0; S.th = { u: 0, to: to.clone(), onGrab, onRelease, rate }; },
+      reach(to, onTouch, rate) { endDance(); S.act = ''; S.dk = -1; R.hard = 0; S.th = { u: .36, g: 1, from: R.w.clone(), to: to.clone(), onRelease: onTouch, rate }; },   // stretch the right hand toward something on the table
       tip(i, al = .16) { return root.localToWorld(pos[side[i].h].clone().addScaledVector(side[i].f, al).addScaledVector(side[i].p, .02)); }, headWorld(dy = .2) { return root.localToWorld(pos[ix.Head].clone().setY(pos[ix.Head].y + dy)); },
-      check() { const hc = A.head.c.clone().sub(B[ix.Head].pos).applyQuaternion(D[ix.Head]).add(pos[ix.Head]); let m = 9; for (const h of side) for (const al of [0, .1, .17]) { const x = pos[h.h].clone().addScaledVector(h.f, al).sub(hc); m = Math.min(m, Math.hypot(x.x / A.head.r.x, x.y / A.head.r.y, x.z / A.head.r.z)); } const gr = S.dk > .5 && S.dk < 3.8 ? pos[R.h].clone().addScaledVector(R.f, .1).addScaledVector(R.p, GR + .02).distanceTo(S.gc) : 0; return { head: m, grip: gr, errL: L.err, errR: R.err }; },
+      check() { const hc = A.head.c.clone().sub(B[ix.Head].pos).applyQuaternion(D[ix.Head]).add(pos[ix.Head]); let m = 9; for (const h of side) for (const al of [0, .1, .17]) { const x = pos[h.h].clone().addScaledVector(h.f, al).sub(hc); m = Math.min(m, Math.hypot(x.x / A.head.r.x, x.y / A.head.r.y, x.z / A.head.r.z)); } const gr = S.dk > .5 && S.dk < 3.8 ? pos[R.h].clone().addScaledVector(R.f, HOLD[0]).addScaledVector(R.p, GR + HOLD[1]).distanceTo(S.gc) : 0; return { head: m, grip: gr, errL: L.err, errR: R.err }; },
       // same calls as the old mannequin rig, so the hangar can use either
       play(name) { ch.anim = name; const m = { Walk_Loop: 'walk', Jog_Fwd_Loop: 'run' }[name]; ch.move(m || null); if (name === 'Idle_Talking_Loop') S.talk = Math.max(S.talk, .2); if (name === 'Sitting_Idle_Loop') { S.sitT = 1; S.seat = .45; S.outT = 0; } else if (!S.table) S.sitT = 0; }, bone: nm => bones[ix[nm === 'DEF-head' ? 'Head' : nm]],
       update(dt) { S.warm = 1; pose(Math.min(dt, .1)); } };
-    for (const h of side) h.w.copy(pos[h.h]); if (opt.seat) ch.sit(opt.seat, opt.table); return ch;
+    paintBlush = ch.paintBlush; for (const h of side) h.w.copy(pos[h.h]); if (opt.seat) ch.sit(opt.seat, opt.table); return ch;
   }
   window.CREW3D = { make, has: id => !!(window.CREW3D_DATA && window.CREW3D_DATA[id]) };
 })();

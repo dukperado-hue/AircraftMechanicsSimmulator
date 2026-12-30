@@ -49,7 +49,7 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
 .face.on{border-color:#ffd23f;opacity:1;background:#1e4029}.face.on img{filter:none}.face.on u{display:block}.face:focus-visible{outline:3px solid #fff}
 #stand{font-size:13.5px;color:#b9d1c0;line-height:32px}#stand img{width:28px;height:28px;border-radius:50%;vertical-align:middle;margin:0 3px 0 6px}#who{font-weight:700;color:#ffd25a;margin:6px 0 10px;min-height:1.5em}#go{display:flex;gap:10px;flex-wrap:wrap}.pick details{margin-top:10px;font-size:15px}.pick summary{cursor:pointer;color:#b9d1c0}
 @media (max-width:700px) and (orientation:portrait){#faces{grid-template-columns:repeat(4,1fr);gap:7px}.face small{display:none}.face b{font-size:14px}}
-@media (max-height:480px) and (orientation:landscape){.face small{display:none}.face img{max-width:64px}.face b{font-size:13px;margin-top:1px}#faces{margin:4px 0}.pick h1{font-size:19px}#stand{line-height:26px}#who{margin:2px 0 6px}#go .btn{padding:7px 14px}}
+@media (max-height:480px) and (orientation:landscape){.face small{display:none}.face img{max-width:64px}.face b{font-size:13px;margin-top:1px}#faces{margin:4px 0}.pick h1{font-size:19px;padding-left:84px}#stand{line-height:26px}#who{margin:2px 0 6px}#go .btn{padding:7px 14px}}
 #voiceBtn{position:fixed;right:56px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font-size:18px;cursor:pointer;padding:0}.say.cheer{font-weight:800;background:#ffd23f}
 @media (max-width:700px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){#voiceBtn{top:8px;bottom:auto;right:54px}}
 </style>
@@ -73,19 +73,41 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
 <body>
 <div id="hud" hidden></div><div id="msg" hidden></div>
 <div id="me" class="tag" hidden></div><div id="hand"></div><div id="act" hidden></div>
-<div class="ov" id="menu"><div class="box">
-  <h1>🎴 ป๊อก 8 9 <small id="who"></small></h1>
-  <ul><li>ผลัดกันเป็นเจ้ามือเท่ากันทุกคน · ทุกคนแข่งกับเจ้ามือ</li><li>A นับ 1 · 10 J Q K นับ 0 · นับเฉพาะหลักหน่วย · แต้มน้อยจั่วเพิ่มได้ 1 ใบ</li><li>สองใบแรกได้ 8 หรือ 9 คือ <b>ป๊อก</b> เปิดไพ่ทันที · ดอกเดียวกันหรือเลขคู่ได้ <b>สองเด้ง</b></li><li>สามใบ: ตอง ×5 · เรียงดอก ×5 · เรียง ×3 · สามเหลือง (J Q K) ×3 · ดอกเดียวกัน ×3</li><li>เพื่อนชอบคุยอวดไพ่ จริงบ้างหลอกบ้าง <b>จับตาดูท่าทาง</b> แต่ละคนมีพิรุธไม่เหมือนกัน</li><li>เบี้ยเป็นของเล่นในเกม เบี้ยน้อยสุดล้างแก้ว</li></ul>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">ผู้เล่น <button class="btn" style="padding:5px 13px" data-p="3">3</button><button class="btn" style="padding:5px 13px" data-p="4">4</button><button class="btn" style="padding:5px 13px" data-p="5">5</button><button class="btn" style="padding:5px 13px" data-p="6">6</button><button class="btn" style="padding:5px 13px" data-p="7">7</button> คน</div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn go" data-n="1">เริ่มเล่น</button></div>
+<div class="ov" id="menu"><div class="box pick">
+  <h1>🎴 ป๊อก 8 9 <small>เลือกเพื่อนร่วมโต๊ะ 2-6 คน แตะเพื่อเลือกหรือเอาออก</small></h1>
+  <div id="faces"></div>
+  <div id="stand"></div>
+  <div id="who" aria-live="polite"></div>
+  <div id="go"><button class="btn go" data-n="1">เริ่มเล่น</button><button class="btn" id="dice">🎲 สุ่มคน</button></div>
+  <details><summary>วิธีเล่น</summary><ul><li>ผลัดกันเป็นเจ้ามือเท่ากันทุกคน · ทุกคนแข่งกับเจ้ามือ</li><li>A นับ 1 · 10 J Q K นับ 0 · นับเฉพาะหลักหน่วย · แต้มน้อยจั่วเพิ่มได้ 1 ใบ</li><li>สองใบแรกได้ 8 หรือ 9 คือ <b>ป๊อก</b> เปิดไพ่ทันที · ดอกเดียวกันหรือเลขคู่ได้ <b>สองเด้ง</b></li><li>สามใบ: ตอง ×5 · เรียงดอก ×5 · เรียง ×3 · สามเหลือง (J Q K) ×3 · ดอกเดียวกัน ×3</li><li>เพื่อนชอบคุยอวดไพ่ จริงบ้างหลอกบ้าง <b>จับตาดูท่าทาง</b> แต่ละคนมีพิรุธไม่เหมือนกัน</li><li>เบี้ยเป็นของเล่นในเกม เบี้ยน้อยสุดล้างแก้ว</li></ul></details>
 </div></div>
 <div class="ov" id="over" hidden><div class="box" id="overc"></div></div>
-<script>
-window.TABLE = (() => { const n = Math.max(3, Math.min(7, +new URLSearchParams(location.search).get('p') || 5));
-  const g = n < 5 ? [] : ['tontoey', ...['ped','baitoey','fluke','fon'].sort(() => Math.random()-.5).slice(0, n-5)].sort(() => Math.random()-.5), h = g.length >> 1, ids = n === 3 ? ['maew','jum'] : ['maew', ...g.slice(0, h), 'ploen', ...g.slice(h), 'jum'], phone = matchMedia('(pointer:coarse)').matches, squad = ['aom','baitoey','tontoey','fluke','jay','kai'].filter(i => !ids.includes(i) && !(phone && (i === 'baitoey' || i === 'fluke'))); /* phones load two people less */ return { n, ids, squad };})();
-document.write(['three.min', ...TABLE.ids.concat(TABLE.squad).map(i => 'crew_'+i), 'crew3d'].map(f => '<script src="../shared/'+f+'.js?v=my4qseth"><\/script>').join(''));
+<script>window.__V = "my9hfu7s"; window.PICK = {"key":"pokdengWho","dogs":0,"add":{"ploen":["เพลิน","เป๊ะทุกเบี้ย พูดจริงเสมอ"]},"first":["maew","ploen","kai","jay","aom","jum"]};
+// ================= CHOOSE THE TABLE FIRST (plain script, runs before any 3D is loaded; only the chosen people are downloaded) =================
+// window.PICK (set by build_cards.mjs) = { key: where the choice is saved, dogs: 1/0, add: extra people, first: default table }
+// ?who=ped,maew = preselect · ?p=3..7 = table size · ?auto=1 = start at once with random people (tests)
+(() => { const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), phone = matchMedia('(pointer:coarse)').matches, AUTO = +Q.get('auto'), C = window.PICK;
+  const WHO = { ped:['เป็ด','ลุงจอมป่วน โกหกเก่งสุด'], maew:['แมว','ใจร้อน บ้าหวย'], jum:['จุม','สายฟิต ชอบแกล้งแมว'], tontoey:['ต้นเตย','CEO สายเลี้ยงข้าว'], baitoey:['ใบเตย','โปรแกรมเมอร์อีสาน'], fluke:['ฟลุ๊ค','คลั่งเครื่องบิน'], fon:['พี่ฝน','ใจเย็น มีสติ'], kai:['พี่ไก่','รุ่นใหญ่ใจป้ำ'], jay:['เจ','หน้าตาย สายมีม'], aom:['อ๋อม','งง ๆ แต่จริงใจ'], ...C.add }, IDS = Object.keys(WHO);
+  const mix = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+  const size = Math.max(3, Math.min(7, +Q.get('p') || 5)), ok = l => Array.isArray(l) && l.length > 1 && l.length < 7 && l.every(i => WHO[i]) && new Set(l).size === l.length; let saved; try { saved = JSON.parse(localStorage.getItem(C.key)); } catch {}
+  const asked = (Q.get('who') || '').split(','); let sel = ok(asked) ? asked : AUTO ? mix(IDS).slice(0, size-1) : !Q.get('p') && ok(saved) ? saved : C.first.slice(0, size-1), done; window.TABLE_READY = new Promise(r => done = r);
+  const pair = { ped:'baitoey', baitoey:'ped' }, standing = ids => ['aom','baitoey','tontoey','fluke','jay','kai', ...(C.duo ? ['ped'] : [])].filter(i => !ids.includes(i) && !(phone && (i === 'fluke' || pair[i] && !(C.duo && ids.includes(pair[i])))));   // phones load two people less; C.duo = เป็ด and ใบเตย come together (duo.js)
+  const paint = () => { document.querySelectorAll('[data-who]').forEach(b => { const k = sel.indexOf(b.dataset.who); b.classList.toggle('on', k >= 0); b.setAttribute('aria-pressed', k >= 0); b.querySelector('u').textContent = k >= 0 ? k+1 : ''; });
+    const good = ok(sel); $('who').textContent = sel.length < 2 ? 'เลือกเพื่อนอย่างน้อย 2 คน' : 'โต๊ะนี้ '+(sel.length+1)+' คน: คุณ '+sel.map(i => WHO[i][0]).join(' ')+(sel.length > 4 ? ' · คนเยอะ รอบจะยาวหน่อย' : ''); document.querySelectorAll('[data-n]').forEach(b => b.disabled = !good);
+    const face = (i, n) => '<img src="../shared/faces/'+i+'.jpg" alt="">'+n+' ', st = standing(sel); $('stand').innerHTML = (st.length ? 'ยืนเชียร์: '+st.map(i => face(i, WHO[i][0])).join('')+(C.dogs ? '· ' : '') : '')+(C.dogs ? 'เดินเล่นข้างหลัง: '+face('husky','ฮัสกี้')+face('golden','โกเด้น') : ''); };
+  $('faces').innerHTML = IDS.map(i => '<button class="face" data-who="'+i+'"><img src="../shared/faces/'+i+'.jpg" alt="" width="96" height="96"><u></u><b>'+WHO[i][0]+'</b><small>'+WHO[i][1]+'</small></button>').join('');
+  document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { const i = b.dataset.who; if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < 6) sel = [...sel, i]; else $('who').textContent = 'เต็มโต๊ะแล้ว เอาคนเก่าออกก่อน'; if (sel.length !== 6 || b.classList.contains('on') || sel.includes(i)) paint(); });
+  $('dice').onclick = () => { sel = mix(IDS).slice(0, 2+Math.floor(Math.random()*4)); paint(); };
+  const start = async rounds => { if (!ok(sel)) return; const a = window.__vo0 = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA=='); a.play().catch(() => {});   // phones: this tap unlocks the voice player
+    localStorage.setItem(C.key, JSON.stringify(sel)); const ids = sel.slice(), squad = standing(ids);
+    $('faces').inert = true; document.querySelectorAll('#menu .btn').forEach(b => b.disabled = true); const files = ['three.min', ...ids.concat(squad).map(i => 'crew_'+i), 'crew3d', ...(C.dogs ? ['dog_husky', 'dog_golden', 'dog3d'] : [])]; let n = 0; const tick = () => { $('who').textContent = 'กำลังจัดโต๊ะ เรียกเพื่อน… '+n+'/'+files.length; }; tick();
+    try { await Promise.all(files.map(f => new Promise((yes, no) => { const s = document.createElement('script'); s.async = false; s.src = '../shared/'+f+'.js?v='+window.__V; s.onload = () => { n++; tick(); yes(); }; s.onerror = () => no(Error(f)); document.head.appendChild(s); }))); }
+    catch (e) { $('who').textContent = 'โหลด '+e.message+' ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
+    done({ n:ids.length+1, ids, squad, rounds }); };
+  document.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => start(+b.dataset.n); }); paint(); window.__pick = { get sel(){ return sel; }, set sel(l){ sel = l; paint(); }, start }; if (AUTO) start(+Q.get('n') || 1); })();
 </script>
 <script type="module">
+const TABLE = window.TABLE = await window.TABLE_READY;
 const THREE = window.THREE;
 const QS = new URLSearchParams(location.search), SPD = +QS.get('spd') || 1, AUTO = +QS.get('auto') || 0; if (AUTO) window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 15);   // test switches: ?auto=1&spd=6
 const N = TABLE.n, ALL = Array.from({length:N}, (_,i) => i), BOTS = ALL.slice(1), PACE = Math.min(1, 5/N);   // N players, 0 = you
@@ -437,6 +459,9 @@ const LINES = {
   baitoey:{ win:['หอมหวานเหมือนใบเตย','คอมไพล์ผ่านแล้ว!'], lose:['ตานี้มีบั๊กแน่ ๆ','ขอย้อนเวอร์ชันได้ไหม'], pok:['ป๊อก! รันรอบเดียวผ่าน'], hit:['ขอเพิ่มหน่วยความจำอีกใบ'], stay:['พอแล้ว อย่าแก้โค้ดที่ยังทำงานได้'], deal:['สุ่มไพ่ด้วยมือ ไม่ต้องเขียนโปรแกรม'] },
   fluke:{ win:['ฟลุ๊คล้วน ๆ','ไต่ระดับแล้ว!'], lose:['รอบนี้ไม่ฟลุ๊ค','แรงยกหายหมดเลย'], pok:['ป๊อก! ฟลุ๊คอีกแล้ว','ป๊อก! ล้อพ้นพื้น!'], hit:['เร่งเครื่องอีกใบ!'], stay:['รักษาระดับไว้ตรงนี้'], deal:['ผู้โดยสารโปรดรัดเข็มขัด จะแจกแล้ว'] },
   tontoey:{ win:['ได้เบี้ยมาก็เลี้ยงข้าวหมดอยู่ดี','งบเลี้ยงข้าวเพิ่มแล้ว!'], lose:['ไปวิ่งแก้เคล็ดก่อน','ไม่เป็นไร เลี้ยงเพื่อน'], pok:['ป๊อก! มื้อนี้เพิ่มของหวาน!'], hit:['ขอเพิ่มอีกใบ เหมือนขอข้าวเพิ่ม'], stay:['อิ่มแล้ว พอ'], deal:['ต้นเตยแจกเอง ใครหิวบอกนะ'], end:['ชนะแล้ว! ไปกินข้าวกัน ต้นเตยเลี้ยง'], last:['แพ้แล้วยังเลี้ยงข้าวเหมือนเดิมนะ'] },
+  kai:{ win:['เบี้ยมาหาพี่ไก่เอง ไม่ได้เรียก','ได้มาแล้ว เดี๋ยวพี่เลี้ยงคืน'], lose:['เอาไปเลยน้อง พี่ให้','เบี้ยไปได้ เดี๋ยวก็กลับมาหาพี่'], pok:['ป๊อก! รุ่นใหญ่ ใจนิ่ง ไพ่สวย','ป๊อก! มื้อนี้พี่จ่าย ใครห้ามไม่ฟัง'], hit:['ขออีกใบ พี่ใจถึง','จั่วสิ ผู้ใหญ่ไม่กลัวไพ่'], stay:['พอแล้ว ผู้ใหญ่ต้องรู้จักพอ'], deal:['พี่ไก่เป็นเจ้ามือ จ่ายไม่อั้นนะน้อง'], end:['ชนะแล้ว! ห้ามใครแย่งบิลพี่นะ'], last:['ล้างแก้วก็ได้ มือพี่นุ่มอยู่แล้ว'] },
+  jay:{ win:['แหมมม มันช่างหอมฉุย','ดีใจครับ ดูหน้าผมสิ'], lose:['ไองามไส้','ครับ เสียครับ หน้าเดิม'], pok:['ป๊อกครับ มันช่างจ้าซะเหลือเกิน','พี่บอกแล้วไงว่าของพี่กำลังขึ้น'], hit:['อีกใบครับ ชีวิตยังลำบากไม่พอ'], stay:['พอครับ ขี้เกียจยื่นมือ'], deal:['เจแจกครับ ไม่ต้องลุ้น เจ้ามือไม่ลุ้น'], end:['ชนะครับ นี่คือหน้าดีใจสุดแล้ว'], last:['ล้างแก้วครับ อย่างน้อยแก้วก็ไม่ถามเยอะ'] },
+  aom:{ win:['ชั้นว่า.. เบี้ยใครมาอยู่ตรงนี้','ชั้นว่า.. ชั้นได้เหรอ เก่งจัง'], lose:['ชั้นว่า.. เบี้ยชั้นเดินไปเอง','ชั้นว่า.. ยังไม่ได้ทำอะไรเลยนะ'], pok:['ชั้นว่า.. แบบนี้เรียกว่าป๊อกใช่ไหม','ชั้นว่า.. ทำไมทุกคนมองชั้น อ๋อ ป๊อก'], hit:['ชั้นว่า.. ขออีกใบ ใบเมื่อกี้เหงา'], stay:['ชั้นว่า.. พอแล้ว บวกเลขไม่ทัน'], deal:['ชั้นว่า.. เจ้ามือคือคนที่มือใหญ่ใช่ไหม'], end:['ชั้นว่า.. ชั้นชนะตอนไหนเนี่ย'], last:['ชั้นว่า.. ล้างแก้วคือรางวัลใช่ไหม'] },
   fon:{ win:['เบี้ยตกเหมือนฝน!'], lose:['ความผิดพลาดของมนุษย์ เกิดได้ทุกคน'], hit:['คิดดีแล้วค่อยจั่ว'], stay:['หยุดเมื่อไม่แน่ใจ'] },
 };
 LINES.maew.tilt = ['เอาคืน! ลงหมดหน้าตัก… ลงยี่สิบ!','ไม่ได้โมโห! แค่ลงเพิ่ม!'];
@@ -445,6 +470,12 @@ const CHAT = [
   [['jum','ป๊อกเก้ากับวิ่งเก้ากิโล อันไหนยากกว่า'],['maew','ป๊อกเก้า วิ่งไม่ต้องใช้ดวง'],['jum','แมวเคยวิ่งจริง ๆ ไหมเนี่ย']],
   [['ploen','เบี้ยพวกนี้คือแหวนรองน็อตเก่าทาสีนะคะ ไม่ใช่เงินจริง'],['maew','งั้นแมวรวยแหวนรองที่สุดในโรงซ่อม']],
   [['ploen','แหวนรองกับน็อตแบบล็อกบางชนิดใช้ซ้ำไม่ได้ค่ะ ต้องดูคู่มือก่อนทุกครั้ง',1]],
+  [['kai','ใครเบี้ยหมดบอกพี่ไก่นะ พี่ให้ยืม'],['tontoey','ยืมต้นเตยก็ได้ ไม่คิดดอก'],['kai','พี่ก็ไม่คิด แถมข้าวให้ด้วย']],
+  [['jay','เจ้ามือกินรวบ ลูกมือกินแกลบ'],['aom','ชั้นว่า.. แกลบอร่อยไหม'],['jay','ถามเจ้ามือดูครับ']],
+  [['aom','ชั้นว่า.. สิบแต้มชนะเก้าแต้มสิ'],['ploen','สิบแต้มนับเป็นศูนย์ค่ะ'],['aom','ชั้นว่า.. ไม่ยุติธรรมกับเลขสิบเลย']],
+  [['aom','ชั้นว่า.. สองเด้งคือเด้งสองที'],['jay','ใช่ครับ ลุกขึ้นเด้งเลย'],['aom','ชั้นว่า.. โดนหลอกแล้วแน่ ๆ']],
+  [['jay','ผมมีสูตรเล่นไม่เสียเบี้ย'],['maew','สูตรอะไร บอกแมวมา!'],['jay','ไม่ต้องเล่น']],
+  [['kai','เจ ได้ป๊อกแล้วทำไมไม่ยิ้ม'],['jay','ยิ้มจนเมื่อยแล้วครับพี่']],
   [['maew','ฝันเห็นเลข 8 กับ 9'],['jum','ก็ป๊อกพอดีสิ'],['maew','ในฝันเป็นเวลาตื่น สายไปแล้ว']],
 ];
 // what a player says about their own hand: hi = "I am strong", lo = "I am weak". True or bluff is decided in claim()
@@ -456,6 +487,9 @@ const CLAIM = {
   baitoey:{ hi:['ทดสอบแล้ว มือนี้ไม่มีบั๊ก','{n}แพ้แน่ คำนวณไว้แล้ว'], lo:['มือนี้ขึ้นจอฟ้าเลย','แต้มติดลบได้ไหมเนี่ย'] },
   fluke:{ hi:['มือนี้บินสูงมาก {n}ตามไม่ทันหรอก','ไฟเขียวทุกดวง พร้อมขึ้น'], lo:['เครื่องดับกลางรันเวย์','มือนี้ต้องเข้าอู่ซ่อมใหญ่'] },
   ped:{ hi:['ลุงได้เก้า! …หรือหกนะ','{n}จั่วเถอะ เชื่อลุง'], lo:['ลุงบอดสนิท ก๊าบ','ลุงแพ้แล้ว {n}ไม่ต้องจั่วหรอก'] },
+  kai:{ hi:['มือพี่ไก่หล่อเหมือนเจ้าของ {n}ระวังนะ','{n} พี่เตือนด้วยความเอ็นดู มือพี่ดี'], lo:['ไพ่พี่ไก่แก่กว่าพี่อีก','ตานี้พี่เตรียมควักกระเป๋าแล้ว'] },
+  jay:{ hi:['มือผมดีครับ {n}ดูหน้าผมสิ','{n}จั่วเถอะครับ ไม่รอดอยู่ดี'], lo:['มือผมแย่ครับ นี่หน้าเสียใจ','{n}ชนะแน่ครับ ผมพูดจริง มั้ง'] },
+  aom:{ hi:['ชั้นว่า.. มือชั้นเลขเยอะมากเลย{n}','ชั้นว่า.. แบบนี้คือดีใช่ไหม{n}'], lo:['ชั้นว่า.. มีแต่รูปคน ไม่มีเลขเลย','ชั้นว่า.. แต้มชั้นหล่นอยู่ใต้โต๊ะ'] },
   fon:{ hi:['พี่ฝนมั่นใจ แต่ไม่ได้มั่นใจเกินนะ','{n}อย่าเพิ่งรีบตัดสินใจ มือพี่ดี'], lo:['พี่ฝนประเมินแล้ว เสี่ยงมาก','มือนี้ขอเขียนรายงานเลย'] },
 };
 function claim(i, to){ const p = per(i), strong = evalHand(S.hands[i]).pts >= 6, lie = Math.random() < p.lie, c = CLAIM[P[i].id][strong !== lie ? 'hi' : 'lo'];
@@ -474,7 +508,9 @@ const order = d => BOTS.map(k => (d+k)%N);
 function newGame(mode){ cleanTable(); hush(); clearMeals(); hyped = 0;
   S = {tot:ALL.map(() => START), n:0, over:false, turn:-1, dealer:0, hands:ALL.map(() => []), bet:ALL.map(() => 0), shown:ALL.map(() => 0), res:[]};
   $('menu').hidden = $('over').hidden = true; $('hud').hidden = $('me').hidden = false; BOTS.forEach(i => SEATS[i].tag.hidden = false);
-  banter([['ploen','พักเที่ยงค่ะ ป๊อกเด้งกันสักวง ใช้แหวนรองแทนเบี้ยนะคะ'],['maew','แมวขอเป่ามือก่อน'],here('tontoey') ? ['tontoey','แจกก่อน เดี๋ยวข้าวตามมา'] : ['jum','แจกเลย ๆ']]); run(S); }
+  // whoever sits here opens the game; เพลิน if she is at the table
+  const open = { maew:'แมวขอเป่ามือก่อน', jum:'แจกเลย ๆ', kai:'เล่นกันไป เดี๋ยวพี่สั่งข้าว', jay:'เริ่มครับ จะได้จบ', aom:'ชั้นว่า.. เราเล่นอะไรกันนะ', ped:'ลุงมาแล้ว เบี้ยเตรียมหาย', fluke:'พร้อมขึ้นบิน!', baitoey:'พักโค้ดแป๊บ มาแจกไพ่', fon:'พักสายตาแล้วค่อยเล่นนะ', tontoey:'แจกก่อน เดี๋ยวข้าวตามมา' }, two = shuffle(TABLE.ids.filter(i => open[i])).slice(0, 2);
+  banter([['ploen','พักเที่ยงค่ะ ป๊อกเด้งกันสักวง ใช้แหวนรองแทนเบี้ยนะคะ'],...two.map(i => [i, open[i]])].filter(x => here(x[0]))); run(S); }
 function cleanTable(){ for (const m of table) scene.remove(m); table = []; for (const i of BOTS) { layFan(i,0); SEATS[i].ch.setFan(null); SEATS[i].fanG.visible = false; } }
 const ask = html => new Promise(ok => { $('act').innerHTML = html; $('act').hidden = false; const f = v => { $('act').hidden = true; ok(v); }; $('act').querySelectorAll('button').forEach(b => b.onclick = () => f(b.dataset.v)); if (AUTO) setTimeout(() => f(AUTO === 2 ? 'x' : $('act').querySelector('button').dataset.v), 60); });
 const btn = (v,t,go) => '<button class="btn'+(go ? ' go' : '')+'" data-v="'+v+'">'+t+'</button>';
@@ -519,7 +555,7 @@ async function run(g){ const live = () => S === g;
   finish(); }
 function finish(){ S.over = true; const r = ALL.slice().sort((a,b) => S.tot[b]-S.tot[a]), sg = v => (v > 0 ? '+' : '')+v; window.__done = S.tot.slice();
   $('overc').innerHTML = '<h1>🏆 '+P[r[0]].n+'ชนะ<small>ครบ '+HANDS+' ตา · '+P[r[N-1]].n+'รับเวรล้างแก้ว</small></h1><table class="sc"><tr><td></td><td>เบี้ย</td><td>ได้/เสีย</td></tr>'+r.map(i => '<tr class="'+(i ? '' : 'me')+'"><td>'+P[i].n+'</td><td><b>'+S.tot[i]+'</b></td><td>'+sg(S.tot[i]-START)+'</td></tr>').join('')+'</table><div style="display:flex;gap:10px"><button class="btn go" id="again">เล่นใหม่</button><button class="btn" id="toMenu">เมนู</button></div>';
-  $('again').onclick = () => newGame(); $('toMenu').onclick = () => { $('over').hidden = true; $('menu').hidden = false; }; $('over').hidden = false;
+  $('again').onclick = () => newGame(); $('toMenu').onclick = () => { location.href = location.pathname; }; $('over').hidden = false;
   cleanTable(); hush(); if (r[0]) say1(r[0],'end'); party(7, [r[0]]); if (r[N-1]) { say1(r[N-1],'last'); emote(r[N-1],'sick',6); } if (isKid(r[N-1])) talk('tontoey',P[r[N-1]].n+'วางแก้วไว้ เดี๋ยวต้นเตยช่วยล้าง'); else if (!r[N-1]) talk('tontoey','ล้างแก้วเสร็จแล้วไปกินข้าวกัน ต้นเตยเลี้ยง'); }
 function render(){ const g = S; if (!g) return;
   for (const i of ALL) { const el = i ? SEATS[i].tag : $('me'), e = g.shown[i] ? evalHand(g.hands[i]).name : '', v = g.phase === 'pay' ? g.res[i] : null; el.classList.toggle('turn', g.turn === i);
@@ -549,9 +585,8 @@ renderer.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.1
   squadTick(dt); renderer.render(scene, cam); });
 
 window.__game = { get S(){ return S; }, SEATS, P, newGame, renderer, scene, cam, SQUAD, party, hype, treat, claim, chat, talkQ, TALKS, CLAIM, PERSONA, here };
-document.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('go', +b.dataset.p === N); b.onclick = () => { QS.set('p', b.dataset.p); location.search = QS; }; }); $('who').textContent = 'โต๊ะนี้มี '+P.slice(1,N).map(p => p.n).join(' ')+' กับคุณ · ยืนเชียร์: '+SQUAD.map(i => P[i].n).join(' ');
-document.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => newGame(+b.dataset.n); });
-MUSIC.start('cards'); if (AUTO) newGame(+QS.get('n') || 1);
+MUSIC.start('cards'); if (navigator.userActivation?.hasBeenActive) dispatchEvent(new Event('pointerdown')); addEventListener('pointerdown', () => MUSIC.start('cards'), {once:true});   // the tap on the start button already allows sound
+$('menu').hidden = true; newGame(TABLE.rounds);
 </script>
 <!--phone--><a id="home" href="../../index.html">🏠 เกมอื่น ๆ</a><script>if (window.top !== window.self) document.getElementById('home').remove();</script><script>new ResizeObserver(() => document.documentElement.style.setProperty('--hh', document.getElementById('hand').offsetHeight+'px')).observe(document.getElementById('hand'));</script><!--/phone-->
 </body>

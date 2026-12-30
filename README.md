@@ -1,9 +1,10 @@
-# Uncle's Aircraft Hangar (Web) v3.5.9
+# Uncle's Aircraft Hangar (Web) v3.5.10
 
 **เล่นได้ที่:** https://dukperado-hue.github.io/AircraftMechanicsSimmulator/
 
 | เกม | ลิงก์ |
 |---|---|
+| 🍺 The Manly Flight Path | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/manlyflight/ |
 | 🃏 ไพ่จับหมู | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/pigcards/ |
 | 💧 อีแก่กินน้ำ | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/eegae/ |
 | 🥃 อีกแก้วน่า! | https://dukperado-hue.github.io/AircraftMechanicsSimmulator/games/lastround/ |

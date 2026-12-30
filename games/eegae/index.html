@@ -49,7 +49,7 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
 .face.on{border-color:#ffd23f;opacity:1;background:#1e4029}.face.on img{filter:none}.face.on u{display:block}.face:focus-visible{outline:3px solid #fff}
 #stand{font-size:13.5px;color:#b9d1c0;line-height:32px}#stand img{width:28px;height:28px;border-radius:50%;vertical-align:middle;margin:0 3px 0 6px}#who{font-weight:700;color:#ffd25a;margin:6px 0 10px;min-height:1.5em}#go{display:flex;gap:10px;flex-wrap:wrap}.pick details{margin-top:10px;font-size:15px}.pick summary{cursor:pointer;color:#b9d1c0}
 @media (max-width:700px) and (orientation:portrait){#faces{grid-template-columns:repeat(4,1fr);gap:7px}.face small{display:none}.face b{font-size:14px}}
-@media (max-height:480px) and (orientation:landscape){.face small{display:none}.face img{max-width:64px}.face b{font-size:13px;margin-top:1px}#faces{margin:4px 0}.pick h1{font-size:19px}#stand{line-height:26px}#who{margin:2px 0 6px}#go .btn{padding:7px 14px}}
+@media (max-height:480px) and (orientation:landscape){.face small{display:none}.face img{max-width:64px}.face b{font-size:13px;margin-top:1px}#faces{margin:4px 0}.pick h1{font-size:19px;padding-left:84px}#stand{line-height:26px}#who{margin:2px 0 6px}#go .btn{padding:7px 14px}}
 #voiceBtn{position:fixed;right:56px;bottom:10px;z-index:99999;width:38px;height:38px;border-radius:50%;border:2px solid #fff6;background:#000a;color:#fff;font-size:18px;cursor:pointer;padding:0}.say.cheer{font-weight:800;background:#ffd23f}
 @media (max-width:700px) and (orientation:portrait),(max-height:480px) and (orientation:landscape){#voiceBtn{top:8px;bottom:auto;right:54px}}
 </style>
@@ -82,30 +82,31 @@ table.sc{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:15px}ta
   <details><summary>วิธีเล่น</summary><ul><li>สุ่ม<b>ซ่อนไพ่ไว้ 1 ใบ</b> ไม่มีใครรู้ว่าใบอะไร แล้วแจกที่เหลือจนหมด</li><li>ไพ่เลขเดียวกันเข้าคู่ ทิ้งได้ทีละคู่ · เริ่มเกมทุกคนทิ้งคู่ในมือก่อน</li><li>ผลัดกันจั่ว 1 ใบจากมือเพื่อนคนถัดไป เข้าคู่ก็ทิ้ง ไม่เข้าคู่ก็เก็บไว้ แล้ว<b>สลับไพ่ในมือ</b>ไม่ให้ใครจำได้</li><li>ใครหมดมือก่อนชนะ · คนสุดท้ายเหลือใบที่ไม่มีคู่ เป็น <b>อีแก่</b> ต้องกินน้ำ</li><li>ตอนคุณเลือกไพ่ เพื่อนอาจบอกใบ้ จริงบ้างหลอกบ้าง <b>จับตาดูท่าทาง</b> แต่ละคนมีพิรุธไม่เหมือนกัน</li></ul></details>
 </div></div>
 <div class="ov" id="over" hidden><div class="box" id="overc"></div></div>
-<script>window.__V = "my4qsetc";
+<script>window.__V = "my9hfu7s"; window.PICK = {"key":"eegaeWho","dogs":1,"duo":1,"add":{},"first":["maew","kai","jay","aom","ped","tontoey"]};
 // ================= CHOOSE THE TABLE FIRST (plain script, runs before any 3D is loaded; only the chosen people are downloaded) =================
+// window.PICK (set by build_cards.mjs) = { key: where the choice is saved, dogs: 1/0, add: extra people, first: default table }
 // ?who=ped,maew = preselect · ?p=3..7 = table size · ?auto=1 = start at once with random people (tests)
-(() => { const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), phone = matchMedia('(pointer:coarse)').matches, AUTO = +Q.get('auto');
-  const WHO = { ped:['เป็ด','ลุงจอมป่วน โกหกเก่งสุด'], maew:['แมว','ใจร้อน บ้าหวย'], jum:['จุม','สายฟิต ชอบแกล้งแมว'], tontoey:['ต้นเตย','CEO สายเลี้ยงข้าว'], baitoey:['ใบเตย','โปรแกรมเมอร์อีสาน'], fluke:['ฟลุ๊ค','คลั่งเครื่องบิน'], fon:['พี่ฝน','ใจเย็น มีสติ'], kai:['พี่ไก่','รุ่นใหญ่ใจป้ำ'], jay:['เจ','หน้าตาย สายมีม'], aom:['อ๋อม','งง ๆ แต่จริงใจ'] }, IDS = Object.keys(WHO);
+(() => { const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), phone = matchMedia('(pointer:coarse)').matches, AUTO = +Q.get('auto'), C = window.PICK;
+  const WHO = { ped:['เป็ด','ลุงจอมป่วน โกหกเก่งสุด'], maew:['แมว','ใจร้อน บ้าหวย'], jum:['จุม','สายฟิต ชอบแกล้งแมว'], tontoey:['ต้นเตย','CEO สายเลี้ยงข้าว'], baitoey:['ใบเตย','โปรแกรมเมอร์อีสาน'], fluke:['ฟลุ๊ค','คลั่งเครื่องบิน'], fon:['พี่ฝน','ใจเย็น มีสติ'], kai:['พี่ไก่','รุ่นใหญ่ใจป้ำ'], jay:['เจ','หน้าตาย สายมีม'], aom:['อ๋อม','งง ๆ แต่จริงใจ'], ...C.add }, IDS = Object.keys(WHO);
   const mix = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
-  const size = Math.max(3, Math.min(7, +Q.get('p') || 5)), ok = l => Array.isArray(l) && l.length > 1 && l.length < 7 && l.every(i => WHO[i]) && new Set(l).size === l.length; let saved; try { saved = JSON.parse(localStorage.getItem('eegaeWho')); } catch {}
-  const asked = (Q.get('who') || '').split(','); let sel = ok(asked) ? asked : AUTO ? mix(IDS).slice(0, size-1) : !Q.get('p') && ok(saved) ? saved : ['maew','kai','jay','aom','ped','tontoey'].slice(0, size-1), done; window.TABLE_READY = new Promise(r => done = r);
-  const standing = ids => ['aom','baitoey','tontoey','fluke','jay','kai'].filter(i => !ids.includes(i) && !(phone && (i === 'baitoey' || i === 'fluke')));   // phones load two people less
+  const size = Math.max(3, Math.min(7, +Q.get('p') || 5)), ok = l => Array.isArray(l) && l.length > 1 && l.length < 7 && l.every(i => WHO[i]) && new Set(l).size === l.length; let saved; try { saved = JSON.parse(localStorage.getItem(C.key)); } catch {}
+  const asked = (Q.get('who') || '').split(','); let sel = ok(asked) ? asked : AUTO ? mix(IDS).slice(0, size-1) : !Q.get('p') && ok(saved) ? saved : C.first.slice(0, size-1), done; window.TABLE_READY = new Promise(r => done = r);
+  const pair = { ped:'baitoey', baitoey:'ped' }, standing = ids => ['aom','baitoey','tontoey','fluke','jay','kai', ...(C.duo ? ['ped'] : [])].filter(i => !ids.includes(i) && !(phone && (i === 'fluke' || pair[i] && !(C.duo && ids.includes(pair[i])))));   // phones load two people less; C.duo = เป็ด and ใบเตย come together (duo.js)
   const paint = () => { document.querySelectorAll('[data-who]').forEach(b => { const k = sel.indexOf(b.dataset.who); b.classList.toggle('on', k >= 0); b.setAttribute('aria-pressed', k >= 0); b.querySelector('u').textContent = k >= 0 ? k+1 : ''; });
     const good = ok(sel); $('who').textContent = sel.length < 2 ? 'เลือกเพื่อนอย่างน้อย 2 คน' : 'โต๊ะนี้ '+(sel.length+1)+' คน: คุณ '+sel.map(i => WHO[i][0]).join(' ')+(sel.length > 4 ? ' · คนเยอะ รอบจะยาวหน่อย' : ''); document.querySelectorAll('[data-n]').forEach(b => b.disabled = !good);
-    const face = (i, n) => '<img src="../shared/faces/'+i+'.jpg" alt="">'+n+' ', st = standing(sel); $('stand').innerHTML = (st.length ? 'ยืนเชียร์: '+st.map(i => face(i, WHO[i][0])).join('')+'· ' : '')+'เดินเล่นข้างหลัง: '+face('husky','ฮัสกี้')+face('golden','โกเด้น'); };
+    const face = (i, n) => '<img src="../shared/faces/'+i+'.jpg" alt="">'+n+' ', st = standing(sel); $('stand').innerHTML = (st.length ? 'ยืนเชียร์: '+st.map(i => face(i, WHO[i][0])).join('')+(C.dogs ? '· ' : '') : '')+(C.dogs ? 'เดินเล่นข้างหลัง: '+face('husky','ฮัสกี้')+face('golden','โกเด้น') : ''); };
   $('faces').innerHTML = IDS.map(i => '<button class="face" data-who="'+i+'"><img src="../shared/faces/'+i+'.jpg" alt="" width="96" height="96"><u></u><b>'+WHO[i][0]+'</b><small>'+WHO[i][1]+'</small></button>').join('');
   document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { const i = b.dataset.who; if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < 6) sel = [...sel, i]; else $('who').textContent = 'เต็มโต๊ะแล้ว เอาคนเก่าออกก่อน'; if (sel.length !== 6 || b.classList.contains('on') || sel.includes(i)) paint(); });
   $('dice').onclick = () => { sel = mix(IDS).slice(0, 2+Math.floor(Math.random()*4)); paint(); };
   const start = async rounds => { if (!ok(sel)) return; const a = window.__vo0 = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA=='); a.play().catch(() => {});   // phones: this tap unlocks the voice player
-    localStorage.setItem('eegaeWho', JSON.stringify(sel)); const ids = sel.slice(), squad = standing(ids);
-    $('faces').inert = true; document.querySelectorAll('#menu .btn').forEach(b => b.disabled = true); const files = ['three.min', ...ids.concat(squad).map(i => 'crew_'+i), 'crew3d', 'dog_husky', 'dog_golden', 'dog3d']; let n = 0; const tick = () => { $('who').textContent = 'กำลังจัดโต๊ะ เรียกเพื่อน… '+n+'/'+files.length; }; tick();
+    localStorage.setItem(C.key, JSON.stringify(sel)); const ids = sel.slice(), squad = standing(ids);
+    $('faces').inert = true; document.querySelectorAll('#menu .btn').forEach(b => b.disabled = true); const files = ['three.min', ...ids.concat(squad).map(i => 'crew_'+i), 'crew3d', ...(C.dogs ? ['dog_husky', 'dog_golden', 'dog3d'] : [])]; let n = 0; const tick = () => { $('who').textContent = 'กำลังจัดโต๊ะ เรียกเพื่อน… '+n+'/'+files.length; }; tick();
     try { await Promise.all(files.map(f => new Promise((yes, no) => { const s = document.createElement('script'); s.async = false; s.src = '../shared/'+f+'.js?v='+window.__V; s.onload = () => { n++; tick(); yes(); }; s.onerror = () => no(Error(f)); document.head.appendChild(s); }))); }
     catch (e) { $('who').textContent = 'โหลด '+e.message+' ไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง'; return; }
     done({ n:ids.length+1, ids, squad, rounds }); };
   document.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => start(+b.dataset.n); }); paint(); window.__pick = { get sel(){ return sel; }, set sel(l){ sel = l; paint(); }, start }; if (AUTO) start(+Q.get('n') || 1); })();
 </script>
-<script src="../shared/voice_eegae.js?v=my4qsetx"></script>
+<script src="../shared/voice_eegae.js?v=my9hfu83"></script>
 <script type="module">
 const TABLE = window.TABLE = await window.TABLE_READY;
 const THREE = window.THREE;
@@ -307,7 +308,7 @@ const DOG_IDS = ['husky','golden'], id2dog = id => -2-DOG_IDS.indexOf(id), quiet
 const gapOf = (l, k) => { const x = l[k]; if (x[3] != null) return x[3]; if (!k) return 0; if (/!!$|^เดี๋ยว|^ช้าก่อน/.test(x[1])) return .03; return k === l.length-1 ? .5+Math.random()*.35 : .12+Math.random()*.22; };
 const talk = (id, text, fact) => { if (talkQ.length < 8 && here(id)) talkQ.push([id, text, fact, .2]); };
 // a whole talk or nothing: half a joke is worse than none
-function banter(l, joke){ if (!l || talkQ.length > 4 || !l.every(x => here(x[0]))) return false; l.forEach((x,k) => talkQ.push([x[0], x[1], x[2], gapOf(l,k)])); if (joke) talkQ.push(() => punch(l)); return true; }
+function banter(l, joke){ if (!l || talkQ.length > 4 || !l.every(x => here(x[0]))) return false; l.forEach((x,k) => talkQ.push([x[0], x[1], x[2], gapOf(l,k), x[4]])); if (joke) talkQ.push(() => punch(l)); return true; }
 const crowd = l => shuffle([...BOTS, ...SQUAD]).filter(i => !l.some(x => x[0] === P[i].id));
 function punch(l){ STAT.jokes++; const who = crowd(l); if (l.some(x => x[2])) { who.slice(0,2).forEach((i,k) => after(k*.3, () => emote(i,'think',1.6))); return; }
   const r = Math.random(), say = (set, gap) => { const i = who.find(i => set[P[i].id]); if (i) { talkQ.unshift([P[i].id, set[P[i].id], 0, 0]); talkEnd = now+gap/SPD; } };
@@ -320,16 +321,16 @@ function talkTick(){ for (let k = later.length-1; k >= 0; k--) if (now >= later[
   airTick(); if (now < talkEnd) return;
   if (speaker !== -1) { if (speaker > 0) SEATS[speaker].bub.classList.remove('on'); else dogHush(); speaker = -1; quietAt = now; airGap = 1.6+Math.random()*2.2; const n = talkQ[0]; talkEnd = now + (Array.isArray(n) ? n[3] : 0)/SPD; return; }
   if (!talkQ.length) return; if (typeof talkQ[0] === 'function') return talkQ.shift()();
-  const [id, text, fact] = talkQ.shift(), dog = DOGS[id], i = dog ? id2dog(id) : seatOf(id), bub = dog ? dog.bub : SEATS[i].bub, d = (!dog && voiceSay(id, text)) || Math.min(6, 1+text.length*.055);
+  const [id, text, fact, , pose] = talkQ.shift(), dog = DOGS[id], i = dog ? id2dog(id) : seatOf(id), bub = dog ? dog.bub : SEATS[i].bub, d = (!dog && voiceSay(id, text)) || Math.min(6, 1+text.length*.055);
   STAT.lines++; STAT.log.push([+now.toFixed(1), id, text]); speaker = i; bub.textContent = (fact ? '💡 ' : '')+text; bub.className = 'say on'+(fact ? ' fact' : ''); talkEnd = now + d/SPD; if (id === 'aom') lastAom = now;
-  if (dog) { if (dog.st === 'walk') dogStop(dog, 'idle', d+1); } else SEATS[i].ch.say(d); }
+  if (dog) { if (dog.st === 'walk') dogStop(dog, 'idle', d+1); } else { SEATS[i].ch.say(d); if (pose && !SEATS[i].ch.busy) SEATS[i].ch.act(pose, pose === 'shy' ? d+1.4 : Math.min(d, 1.8)); } }
 // the table keeps talking. Called every frame
 function airTick(){ if (!S || S.over || !S.g || S.g.loser >= 0 || !quiet()) { return; } const q = (now-quietAt)*SPD; STAT.maxQuiet = Math.max(STAT.maxQuiet, q);
   if (pickMe && !AUTO) { const w = now-slowAt; if (slowN < 9 && w > [7,15,24][Math.min(slowN,2)]+Math.max(0,slowN-2)*13 && q > .8) { slowN++; STAT.tease++; slowTalk(Math.min(slowN,3)); return; } if (w > 5 && w < 7) return; }   // hold the small talk just before a tease
   if (q < airGap || talkEnd > now) return;
   if (treatDue) { treatDue = false; if (treat()) return; }
   if (now-lastAom > 50 && Math.random() < .25) { talk('aom', SLOW.aom); lastAom = now; return; }
-  chat(); if (quiet()) airGap += .5; }
+  const du = duoNext(here('ped') && here('baitoey'), DUO); if (!du || !banter(du, 1)) chat(); if (quiet()) airGap += .5; }
 // level 1: one quick line; 2 and 3: a short talk
 const lastSlow = [], fresh = (a, key) => { const b = a.filter(x => !lastSlow.includes(key(x))), x = pick(b.length ? b : a); lastSlow.push(key(x)); if (lastSlow.length > 6) lastSlow.shift(); return x; };
 function slowTalk(level){ if (level > 1) { const l = (level > 2 ? SLOW3 : SLOW2).filter(t => t.every(x => here(x[0]))); if (l.length) return banter(fresh(l, x => x[0][1]), 1); }
@@ -497,6 +498,28 @@ function settle(g, first = 0) {
 function endTurn(g) { g.turn = nextIn(g, g.turn); }
 function startTurn(g) { if (!g.hands[g.turn].length) g.turn = nextIn(g, g.turn); }
 
+// ================= DUO: เป็ด teases ใบเตย, she gets shy (user, 30 Dec 2026). Used by อีแก่กินน้ำ AND Manly Flight Path =================
+// Pasted in before talk_eegae.js and flight3d_cast.js; recorded in the eegae voice files, both games play the same clips.
+// A line is [who, text, fact, silence before it, pose]; pose 'shy' = hands on the cheeks, head down, red face (crew3d.js)
+const DUO = [
+  [['ped','สาวอุบลนี่ ตาฮักแท้ ก๊าบ'],['baitoey','อึ๊ยึอ๊ะยะ! ลุงกะเว้าไปเรื่อย',0,.5,'shy'],['ped','หน้าแดงแล้ว แดงแล้ว!',0,.3,'laugh']],
+  [['ped','สาวอุบลงามทุกคนไหม หรืองามแค่คนนี้'],['baitoey','ป๊าดอีโธ่! บ่ต้องมาปากหวาน',0,.4,'shy']],
+  [['ped','ใบเตยยิ้มทีเดียว โรงซ่อมสว่างเลย'],['baitoey','ไฟมันหาเปิดเด้อลุง บ่แม่นข้อย',0,.9,'shy']],
+  [['ped','ใบเตยเคียดแล้วยังงามเลย'],['baitoey','เคียดแล้วเด้อ! เคียดอีหลี!',0,.3,'angry'],['ped','เคียดแล้วแก้มแดงด้วย ก๊าบ',0,.4,'laugh'],['baitoey','อึ๊ย! เซาเว้าโลด',0,.4,'shy']],
+  [['baitoey','มื้อนี้ม่วนหลาย แม่นบ่'],['ped','ม่วนเพราะมีใบเตยนี่แหละ'],['baitoey','ป๊าด! ไปบ่เป็นเลยข้อย',0,.8,'shy']],
+  [['ped','ภาษาอีสาน รูเล็ก ๆ เรียกว่าอะไร'],['baitoey','จิ่งปิ่งจ้า ใหญ่ขึ้นมากะแจงแปง'],['ped','แล้วรูในกระเป๋าตังค์ลุงล่ะ'],['baitoey','อันนั้นจ่างป่างเลยลุง',0,.6,'laugh']],
+  [['ped','ลุงหัดพูดอีสานมา ผู้สาว งามหลายเด้อ'],['baitoey','ป๊าดอีโธ่! ไผสอนมานิ',0,.4,'shy'],['ped','ซ้อมหน้ากระจกทั้งคืนเลย ก๊าบ']],
+  [['ped','โค้ดใบเตยมีบั๊กนะ ทำใจลุงค้างเลย'],['baitoey','อึ๊ยึอ๊ะยะ! ขอปิดเครื่องหนีก่อน',0,.6,'shy']],
+  [['baitoey','ลุงเป็ด ถุงเท้าขาดฮูจ่างป่างแล้ว'],['ped','ลุงเจาะไว้ระบายอากาศ ก๊าบ',0,.5]],
+];
+// with glasses in them: Manly Flight Path only
+const DUO_FLIGHT = [
+  [['ped','ใบเตยหน้าแดง เมาหรือเขิน'],['baitoey','เมาจ้า! แม่นเหล้า บ่แม่นลุง',0,.4,'shy'],['ped','ยังไม่ได้ดื่มสักแก้วเลย ก๊าบ',0,.5,'laugh']],
+  [['ped','แก้วนี้ลุงดื่มแทนสาวอุบลเอง'],['baitoey','ตาฮักแท้ลุง แต่แก้วนั้นน้ำเปล่าเด้อ',0,.6]],
+];
+// every third small talk is theirs when both are here; no repeats until all have been used
+let duoN = 0; const duoBag = [];
+function duoNext(both, set){ if (!both || duoN++ % 3) return null; if (!duoBag.length) duoBag.push(...set.map((l, k) => [Math.random(), k]).sort((a, b) => a[0]-b[0]).map(x => x[1])); return set[duoBag.pop()]; }
 // ================= TALK: every spoken line of อีแก่กินน้ำ (phase 1, 26 Dec 2026) =================
 // Pasted in before game_eegae.js by build_cards.mjs; make_voice_script.mjs turns it into the recording script.
 // Rule: a line never changes while playing (no names or card numbers inside), so one recording fits every game.
@@ -506,7 +529,7 @@ const LINES = {
   maew: { pair:['เข้าคู่! เอาเลขนี้ไปแทงเลย','เลขเบิ้ลมาแล้ว งวดนี้รวย!','คู่นี้แหละ เลขเด็ดแมว'], miss:['ใบนี้ไม่ตรงโพยแมวนี่!','โดนหวยกินอีกแล้ว!','เลขนี้ไม่เคยออกเลย'], taken:['เอาไปเลย เลขนั้นแมวแทงแล้ว','ระวังนะ นั่นเลขอั้น!','เฮ้ย ใบนั้นเลขเด็ด!'], out:['หมดมือ! ไปแผงหวยก่อนนะ','ถูกรางวัลที่หนึ่งแล้ว!','แมวรวยแล้ว ลาออก!'], old:['อีแก่ออกเลขอะไรนะ','กินน้ำกี่แก้ว แมวแทงเลขนั้น','ใครว่าแก่! แค่หวยไม่ออก!'] },
   jum: { pair:['ได้คู่! เหมือนรองเท้าวิ่ง','ครบเซต พักสามสิบวิ','คู่นี้เบิร์นไปสองแคล'], miss:['รองเท้าข้างเดียวอีกแล้ว','ไม่เป็นไร ถือว่าวอร์มอัป','หนักมือกว่าดัมเบลอีก'], taken:['หยิบไวดี ซ้อมมาเหรอ','หยิบแล้ววิดพื้นสิบทีนะ','ยืดแขนสุดเลย ดีมาก'], out:['เข้าเส้นชัย! ไพ่หมด!','จบมาราธอนแล้ว!','หมดมือ ไปคูลดาวน์ก่อน'], old:['แก่ก็แก่ แต่ยังวิ่งไหว!','ดีเลย จิบน้ำหลังวิ่ง','ขอน้ำแล้วสควอตต่อ'] },
   tontoey: { pair:['ได้คู่! เหมือนข้าวกับไข่ดาว','คู่นี้ฉลองด้วยหมูกระทะ','เข้าคู่แล้ว สั่งข้าวเลย'], miss:['ไม่เข้าคู่ กินข้าวก่อน','ใบนี้จืด ขาดน้ำปลา','ไม่เป็นไร ยังมีของหวาน'], taken:['เอาไปเลย ต้นเตยเลี้ยง','หยิบแล้วกินข้าวด้วยนะ','ใบนั้นแถมไข่ดาว'], out:['หมดมือแล้ว ไปจองโต๊ะก่อน','ชนะแล้ว เลี้ยงทุกคนเลย!','ไพ่หมด แต่ข้าวไม่หมด'], old:['ดื่มน้ำแล้วกินข้าวต่อ','แพ้ก็ยังเลี้ยงเหมือนเดิม','ขอน้ำเปล่า ข้าวสองจาน'] },
-  baitoey: { pair:['เข้าคู่แล้วเด้อ!','ตรงเงื่อนไข ลบทิ้งโลด','คู่นี้แซ่บอีหลี'], miss:['หาบ่พ้อ ขึ้นสี่ศูนย์สี่','บั๊กอีกแล้ว อีหยังวะ','น้ำตาสาววารินไหลเลย'], taken:['ดึงข้อมูลไปแล้ว บ่ให้คืนเด้อ','เอาไปโลด บ่ว่ากัน','ใบนั้นยังบ่ได้เทสต์นะ'], out:['หมดมือ สาวน้อยกลับบ้าน!','งานเสร็จ ปิดคอมเมือบ้าน!','รันผ่านแล้วเด้อพี่น้อง'], old:['รักสลาย ดอกฝ้ายบาน','แก้วนี้น้ำตาสาววาริน','แพ้แล้วจ้า ขอรีสตาร์ต'] },
+  baitoey: { pair:['เข้าคู่แล้วเด้อ!','ตรงเงื่อนไข ลบทิ้งโลด','คู่นี้แซ่บอีหลี','ป๊าดอีโธ่ คู่นี้งามคัก'], miss:['หาบ่พ้อ ขึ้นสี่ศูนย์สี่','บั๊กอีกแล้ว อีหยังวะ','น้ำตาสาววารินไหลเลย','เคียดเด้อ ใบนี้มาเฮ็ดหยัง'], taken:['ดึงข้อมูลไปแล้ว บ่ให้คืนเด้อ','เอาไปโลด บ่ว่ากัน','ใบนั้นยังบ่ได้เทสต์นะ','เอาใบนั้นอีหลีติ แม่นบ่'], out:['หมดมือ สาวน้อยกลับบ้าน!','งานเสร็จ ปิดคอมเมือบ้าน!','รันผ่านแล้วเด้อพี่น้อง','หมดมือแล้ว ม่วนหลาย!'], old:['รักสลาย ดอกฝ้ายบาน','แก้วนี้น้ำตาสาววาริน','แพ้แล้วจ้า ขอรีสตาร์ต'] },
   fluke: { pair:['เครื่องยนต์คู่ ติดครบ!','ฟลุ๊คล้วน ๆ เลย','ลงจอดนิ่มมาก'], miss:['เครื่องยนต์เดียวอีกแล้ว','ลงไม่ได้ บินวนต่อ','ใบนี้น้ำหนักเกิน'], taken:['ใบนั้นเช็กก่อนบินหรือยัง','ระวัง หลุมอากาศนะ','อนุญาตให้ขึ้นบินได้'], out:['ฟลุ๊คอีกแล้ว!','ถึงที่หมาย ดับเครื่อง!','เทกออฟแล้ว ลาก่อน!'], old:['รอบนี้ไม่ฟลุ๊ค','ขอเติมน้ำ ไม่เติมน้ำมัน','เครื่องเก่า แต่ยังบินได้'] },
   ped: { pair:['ก๊าบ! ลุงได้คู่แล้ว','ใครงง ลุงก็งง','คู่นี้ลุงเสกมา'], miss:['มือมันหยิบไปเอง ก๊าบ','ใครแอบสลับไพ่ลุง!','ใบนี้ไม่ใช่ของลุงนะ'], taken:['ใบนั้นลุงเลียแล้วนะ','ก๊าบ! โดนหลอกแล้ว','หยิบผิดใบหรือเปล่าน้า'], out:['ลุงลอยลำแล้ว ก๊าบ!','ลุงบินได้แล้ว!','ไปป่วนโต๊ะอื่นต่อ'], old:['กินน้ำ ลุงถนัดอยู่แล้ว','ขอทั้งบึงเลย ก๊าบ','ลุงแก่ เนื้อเหนียวนะ'] },
   fon: { pair:['ตรวจซ้ำแล้ว ครบคู่','มีสติ ก็ได้คู่','คู่หูดี งานปลอดภัย'], miss:['เห็นที่อยากเห็นตลอดเลยเรา','พลาดได้ แต่ต้องรายงาน','พักสายตาก่อนดีกว่า'], taken:['หยิบแบบมีสตินะ','อย่ารีบ ความรีบคือตัวร้าย','นอนพอไหม ถึงหยิบใบนั้น'], out:['ฝนหยุดแล้ว กลับบ้านได้','ปิดงานอย่างปลอดภัย','หมดมือ ไปงีบก่อนนะ'], old:['ฝนก็ต้องกินน้ำเหมือนกัน','ขาดน้ำแล้วสมาธิตกนะ','บันทึกไว้เป็นบทเรียน'] },

@@ -2,6 +2,13 @@ AIRCRAFT MECHANICS SIMULATOR - THIRD-PARTY LICENSES AND CREDITS
 Game by UNCLES Save the World. All aircraft, companies, customers and characters are fictional; in-game brands are parodies.
 Sound effects: synthesised in code (original work), unless listed below.
 
+=== Dog sounds in The Manly Flight Path (Wikimedia Commons, shortened) ===
+Bark: "Barking of a dog.ogg" by Amada44, CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0 (the shortened clip is under the same licence)
+Howl: "Jem howls.ogg" by amethysta, public domain
+
+=== Card pictures in The Manly Flight Path ===
+Pixel art made with PixelLab (pixellab.ai).
+
 === Quaternius - Universal Animation Library (CC0 1.0) ===
 3D human body and animations (idle, talk, walk, jog, interact, kneel, torch, sit) by Quaternius (quaternius.com),
 released under Creative Commons Zero 1.0 (public domain dedication). Used for the rigged 3D crew. Skin pictures are original.
